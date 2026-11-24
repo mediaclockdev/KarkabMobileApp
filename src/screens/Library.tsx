@@ -9,6 +9,7 @@ import {
   Keyboard,
   Platform,
   KeyboardAvoidingView,
+  ScrollView,
 } from "react-native"
 import Header from "../share/components/Header";
 import color, { useAppColors } from "../share/constants/color";
@@ -30,6 +31,8 @@ import { useTranslation } from "react-i18next";
 import Toast from "react-native-toast-message";
 import SearchBar from '../share/components/SearchBar';
 const LIMIT = 15;
+
+export type LibraryTab = 'Songs' | 'Favorites' | 'Recently Played' | 'My Recordings';
 
 const Library = () => {
   const color = useAppColors();
@@ -53,7 +56,15 @@ const Library = () => {
   const [searchText, setSearchText] = useState('');
   const [visible, setVisible] = useState(true);
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-  const [selectedTab, setSelectedTab] = useState<'Songs' | 'Favorites' | 'Playlists'>('Songs');
+  const [isRecentlyPlayedSorted, setIsRecentlyPlayedSorted] = useState(false);
+  const [selectedTab, setSelectedTab] = useState<LibraryTab>('Songs');
+
+  const tabList = useMemo<{ id: LibraryTab; title: string }[]>(() => [
+    { id: 'Songs', title: t('Home.Songs') || 'Songs' },
+    { id: 'Favorites', title: t('Library.Favorites') || 'Favorites' },
+    { id: 'Recently Played', title: t('Home.RecentlyPlayed') || 'Recently Played' },
+    { id: 'My Recordings', title: t('Profile.Myrecordings') || 'My Recordings' },
+  ], [t]);
   // Recordings & Audio States
   const [recdata, setRecdata] = useState<any[]>([]);
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -62,6 +73,9 @@ const Library = () => {
   const playsong = useAppSelector((state: any) => state.auth.playsong);
   const recordingRefresh = useAppSelector((state: any) => state.auth.recordingRefresh);
   const songRequestsRef = useRef(new Set<string>());
+
+  const activeTabRef = useRef<LibraryTab>('Songs');
+  const requestIdRef = useRef<number>(0);
 
   const ferture = [
     {
@@ -103,19 +117,36 @@ const Library = () => {
 
 
 
+  // Load tab data helper
+  const loadTabData = (tab: LibraryTab, pageNumber = 1, isRefresh = false) => {
+    if (tab === 'Songs') {
+      songlist(pageNumber, isRefresh);
+    } else if (tab === 'Favorites') {
+      getFavorites(pageNumber, isRefresh);
+    } else if (tab === 'Recently Played') {
+      getRecentplay(pageNumber, isRefresh);
+    } else if (tab === 'My Recordings') {
+      getRecording(isRefresh);
+    }
+  };
+
+
+
+
   useFocusEffect(
     useCallback(() => {
-      setSongdata([]);
-      songlist(1);
-      setSelectedTab('Songs')
-      setVisible(true)
+      loadTabData(activeTabRef.current, 1, false);
     }, [])
-  )
-  useFocusEffect(
-    useCallback(() => {
-      getRecording();
-    }, [recordingRefresh])
-  )
+  );
+
+
+
+
+  useEffect(() => {
+    if (activeTabRef.current === 'My Recordings') {
+      getRecording(false);
+    }
+  }, [recordingRefresh]);
 
   const normalizeText = (text: any) => {
     return String(text ?? '')
@@ -137,7 +168,9 @@ const Library = () => {
 
   // Fetch songs with pagination
   const songlist = async (pageNumber = 1, isRefresh = false) => {
-    console.log(pageNumber, "jjjjj")
+    const reqId = ++requestIdRef.current;
+    const tab: LibraryTab = 'Songs';
+
     try {
       if (isRefresh) {
         setRefreshing(true);
@@ -150,9 +183,13 @@ const Library = () => {
       const response = await ApiService.get(apiUrls.getsonglist, {
         params: {
           page: pageNumber,
-          limit: pageNumber * LIMIT,
+          limit: LIMIT,
         },
       });
+
+      if (reqId !== requestIdRef.current || activeTabRef.current !== tab) {
+        return;
+      }
 
       const data = (response as any).data;
       if (data?.success) {
@@ -164,27 +201,46 @@ const Library = () => {
           setSongdata(prev => {
             const existingIds = new Set(prev.map(s => String(s.id)));
             const newSongs = incomingSongs.filter((s: any) => !existingIds.has(String(s.id)));
+            if (newSongs.length === 0) {
+              setHasMore(false);
+              return prev;
+            }
             return [...prev, ...newSongs];
           });
         }
 
-        setNumberofsong(data?.total_songs || 0);
-        setFavoritescount(data?.favorite_songs_count || 0);
-        setRecordingcount(data?.overall_recordings_count || 0);
+        const total = data?.total_songs ?? data?.total ?? incomingSongs.length;
+        setNumberofsong(total);
+        if (data?.favorite_songs_count !== undefined) {
+          setFavoritescount(data.favorite_songs_count);
+        }
+        if (data?.overall_recordings_count !== undefined) {
+          setRecordingcount(data.overall_recordings_count);
+        }
 
         setHasMore(incomingSongs.length >= LIMIT);
         setPage(pageNumber);
+      } else {
+        if (pageNumber === 1) {
+          setSongdata([]);
+        }
+        setHasMore(false);
       }
     } catch (error) {
       console.log('songlist ERROR:', error);
     } finally {
-      setIsLoading(false);
-      setRefreshing(false);
-      setLoadingMore(false);
+      if (reqId === requestIdRef.current) {
+        setIsLoading(false);
+        setRefreshing(false);
+        setLoadingMore(false);
+      }
     }
   };
 
   const getFavorites = async (pageNumber = 1, isRefresh = false) => {
+    const reqId = ++requestIdRef.current;
+    const tab: LibraryTab = 'Favorites';
+
     try {
       if (isRefresh) {
         setRefreshing(true);
@@ -201,32 +257,56 @@ const Library = () => {
         },
       });
 
+      if (reqId !== requestIdRef.current || activeTabRef.current !== tab) {
+        return;
+      }
+
       const data = (response as any).data;
 
       if (data?.success) {
         const incomingSongs = data?.songs || [];
+
         if (pageNumber === 1) {
           setSongdata(incomingSongs);
+          const total = data?.total_songs ?? data?.total ?? incomingSongs.length;
+          setNumberofsong(total);
+          setFavoritescount(total);
         } else {
           setSongdata(prev => {
             const existingIds = new Set(prev.map(s => String(s.id)));
             const newSongs = incomingSongs.filter((s: any) => !existingIds.has(String(s.id)));
-            return [...prev, ...newSongs];
+            if (newSongs.length === 0) {
+              setHasMore(false);
+              return prev;
+            }
+            const updated = [...prev, ...newSongs];
+            setNumberofsong(data?.total_songs ?? data?.total ?? updated.length);
+            return updated;
           });
         }
         setHasMore(incomingSongs.length >= LIMIT);
         setPage(pageNumber);
+      } else {
+        if (pageNumber === 1) {
+          setSongdata([]);
+        }
+        setHasMore(false);
       }
     } catch (error) {
       console.log("FAVORITES ERROR:", error);
     } finally {
-      setIsLoading(false);
-      setRefreshing(false);
-      setLoadingMore(false);
+      if (reqId === requestIdRef.current) {
+        setIsLoading(false);
+        setRefreshing(false);
+        setLoadingMore(false);
+      }
     }
   };
 
   const getRecentplay = async (pageNumber = 1, isRefresh = false) => {
+    const reqId = ++requestIdRef.current;
+    const tab: LibraryTab = 'Recently Played';
+
     try {
       if (isRefresh) {
         setRefreshing(true);
@@ -242,100 +322,152 @@ const Library = () => {
           limit: LIMIT,
         },
       });
-      console.log("RECENTLY PLAYED RESPONSE:", response);
+
+      if (reqId !== requestIdRef.current || activeTabRef.current !== tab) {
+        return;
+      }
+
       const data = (response as any).data;
 
       if (data?.success) {
         const incomingSongs = data?.songs || [];
+
         if (pageNumber === 1) {
           setSongdata(incomingSongs);
+          const total = data?.total_songs ?? data?.total ?? incomingSongs.length;
+          setNumberofsong(total);
         } else {
           setSongdata(prev => {
             const existingIds = new Set(prev.map(s => String(s.id)));
             const newSongs = incomingSongs.filter((s: any) => !existingIds.has(String(s.id)));
-            return [...prev, ...newSongs];
+            if (newSongs.length === 0) {
+              setHasMore(false);
+              return prev;
+            }
+            const updated = [...prev, ...newSongs];
+            setNumberofsong(data?.total_songs ?? data?.total ?? updated.length);
+            return updated;
           });
         }
         setHasMore(incomingSongs.length >= LIMIT);
         setPage(pageNumber);
+      } else {
+        if (pageNumber === 1) {
+          setSongdata([]);
+        }
+        setHasMore(false);
       }
     } catch (error) {
-      console.log("FAVORITES ERROR:", error);
+      console.log("RECENTLY PLAYED ERROR:", error);
     } finally {
-      setIsLoading(false);
-      setRefreshing(false);
-      setLoadingMore(false);
+      if (reqId === requestIdRef.current) {
+        setIsLoading(false);
+        setRefreshing(false);
+        setLoadingMore(false);
+      }
     }
   };
 
+  const getRecording = async (isRefresh = false) => {
+    const reqId = ++requestIdRef.current;
+    const tab: LibraryTab = 'My Recordings';
 
-  const getRecording = async () => {
     try {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setIsLoading(true);
+      }
+
       const response = await ApiService.get(apiUrls.getrecording);
+
+      if (reqId !== requestIdRef.current || activeTabRef.current !== tab) {
+        return;
+      }
+
       const data = (response as any).data;
       if (data?.success) {
-        setRecdata(data.recordings || []);
+        const recordings = (data?.recordings || []).map((r: any) => ({
+          ...r,
+          isRecording: true,
+        }));
+        setSongdata(recordings);
+        setNumberofsong(recordings.length);
+        setRecordingcount(recordings.length);
+      } else {
+        setSongdata([]);
+        setNumberofsong(0);
       }
+      setHasMore(false);
+      setPage(1);
     } catch (error) {
       console.log("getrecording ERROR:", error);
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setIsLoading(false);
+        setRefreshing(false);
+        setLoadingMore(false);
+      }
     }
   };
 
   // Pull-to-refresh
   const handleRefresh = async () => {
-    setHasMore(true);
-    getRecording();
-    if (selectedTab === 'Favorites') {
-      await getFavorites(1, true);
-    } else {
-      await songlist(1, true);
-    }
+    setHasMore(activeTabRef.current !== 'My Recordings');
+    loadTabData(activeTabRef.current, 1, true);
   };
 
   // Pagination on scroll
   const handleLoadMore = () => {
-    if (!isLoading && !loadingMore && hasMore && !searchText.trim()) {
-      if (selectedTab === 'Favorites') {
-        getFavorites(page + 1, false);
-      } else {
-        songlist(page + 1, false);
-      }
+    if (isLoading || loadingMore || !hasMore || searchText.trim().length > 0) {
+      return;
     }
+    const currentTab = activeTabRef.current;
+    if (currentTab === 'My Recordings') {
+      return; // Recordings are not paginated
+    }
+    loadTabData(currentTab, page + 1, false);
   };
 
   const handlepages = (item: string) => {
     if (item === 'Playlists') {
-      setSelectedTab('Playlists');
       (navigation as any).navigate('PlayListScreen', {
         previousScreen: 'Library',
       });
       return;
     }
 
-    if (item !== 'Songs' && item !== 'Favorites' && item !== 'Recent Played') return;
+    if (item !== 'Songs' && item !== 'Favorites' && item !== 'Recently Played' && item !== 'My Recordings') {
+      return;
+    }
 
-    setSelectedTab(item as 'Songs' | 'Favorites');
+    const tab = item as LibraryTab;
+    if (tab === selectedTab && songdata.length > 0) {
+      return;
+    }
+
+    activeTabRef.current = tab;
+    setSelectedTab(tab);
+    setIsRecentlyPlayedSorted(false);
+    setSongdata([]);
     setPage(1);
-    setHasMore(true);
+    setHasMore(tab !== 'My Recordings');
     setSearchText('');
+    setIsLoading(true);
+    setLoadingMore(false);
 
-    if (item === 'Songs') {
+    if (tab === 'Songs') {
       setVisible(true);
-      songlist(1);
-    }
-    else if (item === 'Recent Played') {
-      getRecentplay(1);
+    } else if (tab === 'Favorites') {
+      setVisible(false);
     }
 
-    else {
-      setVisible(false);
-      getFavorites(1);
-    }
+    loadTabData(tab, 1, false);
   };
 
   // Search & Sort filter
-  const filteredSongs = (songdata || [])
-    .filter(item => {
+  const filteredSongs = (() => {
+    const list = (songdata || []).filter(item => {
       if (!searchText.trim()) return true;
 
       const search = normalizeText(searchText);
@@ -355,8 +487,13 @@ const Library = () => {
         artist.includes(search) ||
         badge.includes(search)
       );
-    })
-    .sort((a, b) => {
+    });
+
+    if (selectedTab === 'Recently Played' && !isRecentlyPlayedSorted) {
+      return list;
+    }
+
+    return [...list].sort((a, b) => {
       const comparison = normalizeText(a?.title).localeCompare(
         normalizeText(b?.title),
         ['ar', 'en'],
@@ -365,6 +502,7 @@ const Library = () => {
 
       return sortOrder === 'asc' ? comparison : -comparison;
     });
+  })();
 
   // Render everything above the songs list inside ListHeaderComponent
   const renderHeader = () => (
@@ -584,6 +722,20 @@ const Library = () => {
     </View>
   );
   const toggleSort = () => {
+    if (selectedTab === 'Recently Played') {
+      if (!isRecentlyPlayedSorted) {
+        setIsRecentlyPlayedSorted(true);
+        setSortOrder('asc');
+        return;
+      }
+      if (sortOrder === 'asc') {
+        setSortOrder('desc');
+        return;
+      }
+      setIsRecentlyPlayedSorted(false);
+      setSortOrder('asc');
+      return;
+    }
     setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
   };
 
@@ -608,6 +760,9 @@ const Library = () => {
       <View style={{ flex: 1 }}>
         <Header
           rightIcon={Images.bell}
+          headername={t('BottomTab.Library')}
+          headertitle={t('Library.KaraokeSessions')}
+          headertitle2={numberofsong}
           onRightPress={() => { (navigation as any).navigate('NotificationScreen', { previousScreen: 'Library' }) }}
           rightView={
             <LinearGradient
@@ -633,8 +788,8 @@ const Library = () => {
                 }}
               >
                 <AppImage source={Images.mic} width={15} height={15} tintColor={color.darkthemetext} />
-                <AppText color={color.darkthemetext} fontSize={10} fontWeight="400" fontFamily={Inter.regular}>
-                  {t('Library.Rooms')}
+                <AppText color={color.darkthemetext} fontSize={10} fontWeight="400" fontFamily={Inter.bold}>
+                  {t('Library.Sing')}
                 </AppText>
               </TouchableOpacity>
             </LinearGradient>
@@ -651,24 +806,36 @@ const Library = () => {
 
         {/* Top Tabs */}
         <View style={[styles.toptitle, { backgroundColor: color.darkbackround, borderColor: '#302E2E', marginTop: 10 }]}>
-          {['Songs', 'Playlists', 'Favorites', 'Recent Played'].map((item, index) => (
-            <TouchableOpacity key={index} style={styles.tabItem} onPress={() => handlepages(item)}>
-              <AppText
-                color={color.darkthemetext}
-                fontSize={12}
-                fontWeight="500"
-                fontFamily={Inter.medium}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.toptitleScroll}
+          >
+            {tabList.map((tab) => (
+              <TouchableOpacity
+                key={tab.id}
+                style={styles.tabItem}
+                onPress={() => handlepages(tab.id)}
               >
-                {item}
-              </AppText>
-              {selectedTab === item && <LinearGradient
-                colors={['#FF741D', '#E52B8D', '#9A16F5']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.bottomLine}
-              />}
-            </TouchableOpacity>
-          ))}
+                <AppText
+                  color={color.darkthemetext}
+                  fontSize={12}
+                  fontWeight="500"
+                  fontFamily={Inter.medium}
+                >
+                  {tab.title}
+                </AppText>
+                {selectedTab === tab.id && (
+                  <LinearGradient
+                    colors={['#FF741D', '#E52B8D', '#9A16F5']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.bottomLine}
+                  />
+                )}
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
         </View>
 
 
@@ -859,7 +1026,12 @@ const Library = () => {
                 <AppImage source={Logo.sort} height={10} width={10} tintColor="white" />
 
                 <AppText color="white" fontSize={8} fontFamily={Inter.medium}>
-                  {t('Library.Sort')} {sortOrder === 'asc' ? '▲' : '▼'}
+                  {t('Library.Sort')}{' '}
+                  {selectedTab === 'Recently Played' && !isRecentlyPlayedSorted
+                    ? ''
+                    : sortOrder === 'asc'
+                      ? '▲'
+                      : '▼'}
                 </AppText>
               </View>
             </LinearGradient>
@@ -881,7 +1053,7 @@ const Library = () => {
           </TouchableOpacity>
         </LinearGradient> */}
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+        {/* <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
           {ferture.map((item, index) => (
             <View
               key={index}
@@ -921,8 +1093,10 @@ const Library = () => {
               </View>
             </View>
           ))}
-        </View>
-
+        </View> */}
+        <AppText fontSize={14} fontFamily={Inter.bold} color={color.darkthemetext} style={{ marginTop: 10, marginLeft: 10 }}>
+          {numberofsong + ' '} {selectedTab === 'My Recordings' ? t('Search.Recordings') : t('Home.Songs')}
+        </AppText>
         {/* Main List with Integrated Header and Pagination */}
         <View style={{ flex: 1 }}>
           <Librarylist
@@ -932,18 +1106,32 @@ const Library = () => {
             refreshing={refreshing}
             loadingMore={loadingMore}
             hasMore={hasMore}
+            type={selectedTab === 'My Recordings' ? 'recordings' : undefined}
             onRefresh={handleRefresh}
             onLoadMore={handleLoadMore}
-            onLikePress={() => {
-              songlist(page);
+            onLikePress={(item) => {
+              setFavoritescount(prev => prev + 1);
+              if (item?.id) {
+                setSongdata(prev =>
+                  prev.map(s => String(s.id) === String(item.id) ? { ...s, is_favorite: true } : s)
+                );
+              }
             }}
-            onDislikePress={() => {
-              songlist(page);
+            onDislikePress={(item) => {
+              setFavoritescount(prev => Math.max(0, prev - 1));
+              if (selectedTab === 'Favorites' && item?.id) {
+                setSongdata(prev => prev.filter(s => String(s.id) !== String(item.id)));
+                setNumberofsong(prev => Math.max(0, prev - 1));
+              } else if (item?.id) {
+                setSongdata(prev =>
+                  prev.map(s => String(s.id) === String(item.id) ? { ...s, is_favorite: false } : s)
+                );
+              }
             }}
           />
         </View>
       </View>
-    </SafeAreaView>
+    </SafeAreaView >
   );
 };
 
@@ -958,15 +1146,19 @@ const styles = StyleSheet.create({
   toptitle: {
     borderTopWidth: 0,
     borderBottomWidth: 1,
-    justifyContent: 'space-between',
-    alignItems: 'center',
     borderColor: '#31200E',
     width: '100%',
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    paddingVertical: 15,
     backgroundColor: '#080808',
     borderRadius: 11,
+  },
+  toptitleScroll: {
+    flexGrow: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    gap: 20,
   },
   filterview: {
     flexDirection: 'row',

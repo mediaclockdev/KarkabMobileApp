@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   pauseLine: {
     width: 3,
     height: 14,
-    backgroundColor: '#FFF',
+    backgroundColor: '#FF5A00',
     borderRadius: 10,
   },
 

@@ -16,7 +16,7 @@ export default function LanguageSelector() {
   const { i18n } = useTranslation();
   const color = useAppColors();
   const [open, setOpen] = useState(false);
-
+  const { t } = useTranslation();
   const activeCode = i18n.language.split('-')[0] as AppLanguage;
   const activeLabel =
     LANGUAGE_LIST.find(l => l.code === activeCode)?.label ?? 'العربية';
@@ -40,8 +40,9 @@ export default function LanguageSelector() {
   };
 
   const confirmLanguageChange = async () => {
+    console.log('sssssss')
     if (!selectedLanguage || changingLanguage) return;
-
+    console.log('kkkkkk')
     try {
       setChangingLanguage(true);
       await changeLanguage(selectedLanguage);
@@ -135,7 +136,7 @@ export default function LanguageSelector() {
               fontFamily={Inter.medium}
               style={styles.modalTitle}
             >
-              Change Language?
+              {t('Profile.ChangeLanguage')}?
             </AppText>
 
             <AppText
@@ -143,8 +144,8 @@ export default function LanguageSelector() {
               fontSize={13}
               style={styles.modalDescription}
             >
-              Are you sure you want to change the app language?
-              The application will reload to apply the changes properly.
+              {t('Profile.Areyouwanttochangetheapplanguage')}?
+              {t('Profile.Theapplicationreloadtoapplythechangesproperly')}?
             </AppText>
 
             <View style={styles.modalButtons}>
@@ -159,7 +160,7 @@ export default function LanguageSelector() {
                   fontSize={13}
                   fontFamily={Inter.medium}
                 >
-                  Cancel
+                  {t('common.cancel')} ?
                 </AppText>
               </TouchableOpacity>
 
@@ -180,7 +181,7 @@ export default function LanguageSelector() {
                     fontSize={13}
                     fontFamily={Inter.medium}
                   >
-                    {changingLanguage ? 'Please wait...' : 'Confirm'}
+                    {changingLanguage ? t('common.Pleasewait') : t('common.Confirm')}
                   </AppText>
                 </LinearGradient>
               </TouchableOpacity>

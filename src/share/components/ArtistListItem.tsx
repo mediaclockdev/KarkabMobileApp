@@ -172,7 +172,9 @@ const styles = StyleSheet.create({
         fontSize: 14,
 
         color: '#FFFFFF',
-        fontFamily: Inter.medium
+        fontFamily: Inter.bold,
+        textAlign: 'left'
+
 
     },
 
@@ -190,8 +192,9 @@ const styles = StyleSheet.create({
 
         marginTop: 3,
         fontSize: 12,
-        fontFamily: Inter.light,
+        fontFamily: Inter.medium,
         color: '#6B7280',
+        textAlign: 'left'
 
     },
 

@@ -42,10 +42,10 @@ export const Tabs = () => {
         { name: 'Home', component: Home },
         { name: 'Search', component: Search },
         { name: 'PlayListScreen', component: PlayListScreen },
-        { name: '.', component: AudioRec },
+        { name: 'Recording', component: Recording },
         { name: 'Library', component: Library },
         { name: 'Profile', component: Profile },
-        { name: 'Recording', component: Recording },
+
         { name: 'ArtistScreen', component: ArtistScreen },
         { name: 'SongsScreen', component: SongsScreen },
         { name: 'SudaneseClassicsScreen', component: SudaneseClassicsScreen },
@@ -54,7 +54,7 @@ export const Tabs = () => {
         { name: 'SearchSongSecreen', component: SearchSongSecreen },
         { name: 'SelectedArtistScreen', component: SelectedArtistScreen },
         { name: 'AllArtistScreen', component: AllArtistScreen },
-
+        { name: '.', component: AudioRec },
         { name: 'GenreScreen', component: GenreScreen },
         { name: 'PerformanceScreen', component: PerformanceScreen },
         { name: 'SettingScreen', component: SettingScreen },

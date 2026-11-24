@@ -9,7 +9,9 @@
     "somethingWentWrong": "Something went wrong",
     "restartManually": "Please close and reopen the app to apply the new language.",
     "Confirm": "Confirm",
-    "Delete": "Delete"
+    "Delete": "Delete",
+    "save": "Save",
+    "Pleasewait": "Please wait..."
   },
   "auth": {
     "login": {
@@ -153,7 +155,9 @@
     "Yourrecordedshowhere": "Your recorded performance show here",
     "RecentlyPlayed": "Recently Played",
     "Artists": "Artists",
-    "BrowseCollections": "Browse Collections"
+    "BrowseCollections": "Browse Collections",
+    "AllRecordings": "All Recordings",
+    "Searchrecordings": "Search recordings..."
   },
   "Search": {
     "whatwouldtosingtoday?": "What would you like to sing today?",
@@ -171,7 +175,18 @@
     "Thereplaylistsavailable": "There are no playlists available.",
     "AbeautifuollectionoftimelessSudanesemusic": "A beautiful collection of timeless Sudanese music.",
     "NoSongsFound": "No Songs Found",
-    "Thisplaylisoesnthaveanysongsyet": "This playlist doesn't have any songs yet."
+    "Thisplaylisoesnthaveanysongsyet": "This playlist doesn't have any songs yet.",
+    "Findyourfavoritesongsartists": "Find your favorite songs & artists",
+    "Search": "Search",
+    "Searchsongsartistscollections": "Search songs, artists, collections...",
+    "All": "All",
+    "Songs": "Songs",
+    "Artists": "Artists",
+    "Collections": "Collections",
+    "Categories": "Categories",
+    "AllArtists": "All Artists",
+    "AllCollections": "All Collections",
+    "AllCategories": "All Categories"
   },
   "Library": {
     "Rooms": "Rooms",
@@ -207,7 +222,8 @@
     "MyPlaylists": "My Playlists",
     "Sort": "Sort",
     "Loadingmorsongs": "Loading more songs...",
-    "Sing": "Sing"
+    "Sing": "Sing",
+    "KaraokeSessions": "Karaoke Sessions"
   },
   "Player": {
     "Nowplaying": "Now playing",
@@ -253,7 +269,16 @@
     "Yourlanguagepreferencethroughapp": "Your language preference will be used throughout the app.",
     "ChangeLanguage": "Change Language",
     "Areyouwanttochangetheapplanguage": "Are you sure you want to change the app language?",
-    "Theapplicationreloadtoapplythechangesproperly": "The application will reload to apply the changes properly."
+    "Theapplicationreloadtoapplythechangesproperly": "The application will reload to apply the changes properly.",
+    "Account&privacy": "Account & privacy",
+    "Reportaproblem": "Report a problem",
+    "Help": "Help",
+    "Yourmusicyourway": "Your music, your way",
+    "Searchplaylists": "Search playlists..",
+    "Create": "Create",
+    "AddSongs": "Add Songs",
+    "songsinthisplaylist": "songs in this playlist",
+    "PlayAll": "Play All"
   },
   "SongAction": {
     "AddtoFavorite": "Add to Favorite",
@@ -264,6 +289,46 @@
     "Share": "Share",
     "CopySongLink": "Copy Song Link",
     "RequestPublicVerification": "Request Public Verification",
-    "Remove": "Remove"
+    "Remove": "Remove",
+    "Rename": "Rename",
+    "RenameRecording": "Rename Recording",
+    "RecordingTitle": "Recording Title *"
+  },
+  "Recording": {
+    "StudioRecording": "Studio Recording",
+    "ReadytoSing": "Ready to Sing?",
+    "BrowseLibrary": "Browse Library",
+    "Chooseatrackfromyourlibraryorstartanow": "Choose a track from your library or start a freestyle vocal recording right now!",
+    "Recordcleanvocalsanytime": "Record clean vocals anytime",
+    "Realtimekaraokehighlights": "Real-time karaoke highlights",
+    "Exportandshareyoursongs": "Export and share your songs",
+    "FreestyleVocals": "Freestyle Vocals",
+    "WordSyncLyrics": "Word-Sync Lyrics",
+    "SaveShareRecord": "Save & Share & Record",
+    "ViewallRecording": "View all Recording",
+    "Yourecordedofthissong": "You recorded part of this song",
+    "Recordingstopped": "Recording stopped",
+    "Saverecording": "Save recording",
+    "Saved": "Saved!",
+    "Recordingname": "Recording name",
+    "AlbumPicture": "Album Picture",
+    "Addsongdetailsbeforesaving": "Add song details before saving",
+    "ChangePhoto": "Change Photo",
+    "UploadAlbumPicture": "Upload Album Picture",
+    "TaptochoosefromGalleryorCamera": "Tap to choose from Gallery or Camera",
+    "SongTitle": "Song Title",
+    "AlbumName": "Album Name",
+    "UpdateSaveAgain": "Update & Save Again",
+    "ConfirmUploadRecording": "Confirm & Upload Recording",
+    "Private": "Private",
+    "Public": "Public",
+    "Enteralbumname": "Enter album name",
+    "Entertitle": "Enter title"
+  },
+  "BottomTab": {
+    "Home": "Home",
+    "Playlist": "Playlist",
+    "Library": "Library",
+    "Profile": "Profile"
   }
 }

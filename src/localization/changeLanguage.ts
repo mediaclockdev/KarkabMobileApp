@@ -18,17 +18,37 @@ const needsDirectionChange = (lang: AppLanguage): boolean =>
 export const changeLanguage = async (lang: AppLanguage): Promise<void> => {
   if (lang === currentLanguage()) return;
 
-  storage.set(LANGUAGE_STORAGE_KEY, lang);
-  await i18n.changeLanguage(lang);
-
-  // if (!needsDirectionChange(lang)) return;
-
   try {
-    I18nManager.allowRTL(true);              // always true — forceRTL is the switch
-    I18nManager.forceRTL(isRTLLanguage(lang));
-    RNRestart.restart();
+    storage.set(LANGUAGE_STORAGE_KEY, lang);
+    await i18n.changeLanguage(lang);
+
+    const shouldRTL = isRTLLanguage(lang);
+    I18nManager.allowRTL(true);
+    I18nManager.forceRTL(shouldRTL);
+
+    // Give storage and native I18nManager preferences time to persist to disk,
+    // and wait for in-flight UI transitions to settle before restarting.
+    // Delaying prevents the Android Activity from closing/killing prematurely.
+    await new Promise<void>((resolve) => {
+      setTimeout(() => {
+        try {
+          if (typeof RNRestart?.restart === 'function') {
+            RNRestart.restart();
+          } else if (typeof (RNRestart as any)?.Restart === 'function') {
+            (RNRestart as any).Restart();
+          }
+        } catch (error) {
+          if (__DEV__) console.warn('[changeLanguage] restart failed', error);
+          Alert.alert(
+            i18n.t('language.switchTitle'),
+            i18n.t('language.restartManually'),
+          );
+        }
+        resolve();
+      }, 400);
+    });
   } catch (error) {
-    if (__DEV__) console.warn('[changeLanguage] restart failed', error);
+    if (__DEV__) console.warn('[changeLanguage] changeLanguage failed', error);
     Alert.alert(
       i18n.t('language.switchTitle'),
       i18n.t('language.restartManually'),

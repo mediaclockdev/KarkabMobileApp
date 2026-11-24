@@ -24,6 +24,7 @@ import { useAppDispatch, useAppSelector } from '../../share/hooks/useAppSelector
 import TrackPlayer from '@rntp/player';
 import { playSongList, playTrackSong } from '../../services/player'
 import Sound from 'react-native-nitro-sound';
+import { useTranslation } from 'react-i18next';
 
 type PlaylistSong = {
     id: string;
@@ -52,7 +53,7 @@ const PlaylistDetailScreen = () => {
     const route = useRoute<any>();
     const colors = useAppColors();
     const dispatch = useAppDispatch();
-
+    const { t } = useTranslation();
     const {
         playlistId,
         playlistName,
@@ -549,6 +550,7 @@ const PlaylistDetailScreen = () => {
                         fontWeight="600"
                         fontFamily={Inter.medium}
                         numberOfLines={1}
+                        style={{ textAlign: 'left' }}
                     >
                         {item.title}
                     </AppText>
@@ -559,6 +561,7 @@ const PlaylistDetailScreen = () => {
                         fontFamily={Inter.regular}
                         marginTop={5}
                         numberOfLines={1}
+                        style={{ textAlign: 'left' }}
                     >
                         {item.artist}
                     </AppText>
@@ -568,12 +571,14 @@ const PlaylistDetailScreen = () => {
                         fontSize={9}
                         fontFamily={Inter.regular}
                         marginTop={5}
+                        style={{ textAlign: 'left' }}
                     >
                         {item.duration}
                     </AppText>
                 </View>
                 <TouchableOpacity
                     style={styles.playButton}
+                    //      onPress={() => (navigation as any).navigate('.', { id: item.id, previousScreen: 'PlaylistDetailScreen' })}
                     onPress={() => (isCurrentPlaying ? stopRecording() : playRecording(item))}
                 >
                     {loadings && playingId?.toString() === item.id?.toString() ? (
@@ -754,7 +759,7 @@ const PlaylistDetailScreen = () => {
                             fontWeight="600"
                             fontFamily={Inter.medium}
                         >
-                            + Add Songs
+                            + {t('Profile.AddSongs')}
                         </AppText>
                     </LinearGradient>
                 </TouchableOpacity>
@@ -792,7 +797,8 @@ const PlaylistDetailScreen = () => {
                     fontWeight="600"
                     fontFamily={Inter.medium}
                 >
-                    Playlist
+                    {t('BottomTab.Playlist')}
+
                 </AppText>
 
                 <TouchableOpacity
@@ -835,6 +841,7 @@ const PlaylistDetailScreen = () => {
                                 width={145}
                                 height={145}
                                 resizeMode="cover"
+
                             //tintColor="#FFFFFF"
                             />
                         </View>
@@ -846,6 +853,7 @@ const PlaylistDetailScreen = () => {
                             fontFamily={Inter.medium}
                             marginTop={15}
                             numberOfLines={1}
+                            style={{ textAlign: 'left' }}
                         >
                             {playlistName || 'My Playlist'}
                         </AppText>
@@ -894,7 +902,7 @@ const PlaylistDetailScreen = () => {
                                         fontFamily={Inter.medium}
                                         marginLeft={7}
                                     >
-                                        {isCurrentPlaylistPlaying && !isPaused ? 'Pause' : 'Play All'}
+                                        {isCurrentPlaylistPlaying && !isPaused ? 'Pause' : t('Profile.PlayAll')}
                                     </AppText>
                                 </LinearGradient>
                             </TouchableOpacity>
@@ -909,8 +917,9 @@ const PlaylistDetailScreen = () => {
                                 fontSize={14}
                                 fontWeight="600"
                                 fontFamily={Inter.medium}
+                                style={{ textAlign: 'left' }}
                             >
-                                Songs
+                                {t('Home.Songs')}
                             </AppText>
 
                             <AppText
@@ -919,7 +928,7 @@ const PlaylistDetailScreen = () => {
                                 fontFamily={Inter.regular}
                                 marginTop={4}
                             >
-                                {songs.length} songs in this playlist
+                                {songs.length} {t('Profile.songsinthisplaylist')}
                             </AppText>
                         </View>
 
@@ -939,7 +948,7 @@ const PlaylistDetailScreen = () => {
                                     fontWeight="600"
                                     fontFamily={Inter.medium}
                                 >
-                                    + Add Songs
+                                    + {t('Profile.AddSongs')}
                                 </AppText>
                             </LinearGradient>
                         </TouchableOpacity>
@@ -1482,7 +1491,7 @@ const styles = StyleSheet.create({
     pauseLine: {
         width: 3,
         height: 14,
-        backgroundColor: '#FFF',
+        backgroundColor: '#FF5A00',
         borderRadius: 10,
     },
 });

@@ -233,8 +233,7 @@ export default function PlayListScreen() {
         ) || playlists[0];
 
     const renderPlaylist = ({ item }: { item: Playlist }) => {
-        const isSelected =
-            selectedPlaylist?.id === item.id;
+        const isSelected = selectedPlaylist?.id === item.id;
 
         return (
             <TouchableOpacity
@@ -246,56 +245,94 @@ export default function PlayListScreen() {
                 style={[
                     styles.playlistCard,
                     isSelected && styles.selectedPlaylistCard,
+                    { position: 'relative' },   // ← key: tick is positioned relative to this
                 ]}
             >
-                <View style={styles.playlistImageWrapper}>
-                    <AppImage
-                        source={{
-                            uri: item?.cover_image_url,
-                        }}
-                        width={150}
-                        height={150}
-                        resizeMode="cover"
-                    />
+                <LinearGradient
+                    colors={['#FA6144', '#D83B7E', '#7E3FF2']}
+                    start={{ x: 0.2, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={{
+                        width: isSelected ? 154 : 150,
+                        height: isSelected ? 154 : 150,
+                        borderRadius: 12,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        borderTopRightRadius: 20
+                    }}
+                >
+                    <View style={[styles.playlistImageWrapper, { margin: isSelected ? 2 : 0 }]}>
+                        <AppImage
+                            source={{ uri: item?.cover_image_url }}
+                            width={150}
+                            height={150}
+                            resizeMode="cover"
+                        />
+                        {/* <TouchableOpacity
+                            style={styles.playButton}
+                            activeOpacity={0.8}
+                            onPress={async (e) => {
+                                e.stopPropagation();
+                                setSelected(item.id);
+                                await getPlaylistSongs(item.id);
+                                await playPlaylistById(item.id, 0, false);
+                            }}
+                        >
+                            <LinearGradient
+                                colors={['#FA6144', '#D83B7E', '#7E3FF2']}
+                                start={{ x: 0.2, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                style={{ height: '100%', width: '100%', borderRadius: 22, justifyContent: 'center', alignItems: 'center' }}
+                            >
+                                <AppImage
+                                    source={Images.bplay}
+                                    width={18}
+                                    height={18}
+                                    resizeMode="contain"
+                                    tintColor="#FFFFFF"
+                                />
+                            </LinearGradient>
+                        </TouchableOpacity> */}
+                    </View>
+                </LinearGradient>
 
-                    <TouchableOpacity
-                        style={styles.playButton}
-                        activeOpacity={0.8}
-                        onPress={async (e) => {
-                            e.stopPropagation();
-                            setSelected(item.id);
-                            await getPlaylistSongs(item.id);
-                            await playPlaylistById(item.id, 0, false);
+                {/* ✅ Tick badge — now outside the clipping gradient, anchored to TouchableOpacity */}
+                {isSelected && (
+                    <LinearGradient
+                        colors={['#FA6144', '#D83B7E', '#7E3FF2']}
+                        start={{ x: 0.2, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={{
+                            height: 26,
+                            width: 26,
+                            borderRadius: 13,
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            position: 'absolute',
+                            top: -8,          // ← sits above the card top edge
+                            right: -8,        // ← sits outside the card right edge
+                            zIndex: 99,
+                            elevation: 10,
                         }}
                     >
-                        <LinearGradient
-                            colors={['#FA6144', '#D83B7E', '#7E3FF2']}
-                            start={{ x: 0.2, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={{ height: '100%', width: '100%', borderRadius: 22, justifyContent: 'center', alignItems: 'center' }}
-                        >
-                            <AppImage
-                                source={Images.bplay}
-                                width={18}
-                                height={18}
-                                resizeMode="contain"
-                                tintColor="#FFFFFF"
-                            />
-                        </LinearGradient>
+                        <AppImage
+                            source={Images.tick}
+                            width={12}
+                            height={12}
+                            resizeMode="contain"
+                            tintColor="#FFFFFF"
+                        />
+                    </LinearGradient>
+                )}
 
-
-                    </TouchableOpacity>
-                </View>
-
-                <AppText
-                    style={styles.playlistName}
-                    numberOfLines={1}
-                >
-                    {item?.creator_name}
+                <AppText style={styles.playlistName} numberOfLines={1}>
+                    {item?.name}
                 </AppText>
-
+                {/* <AppText style={styles.playlistSongs}>
+                    {item?.creator_name}
+                </AppText> */}
                 <AppText style={styles.playlistSongs}>
-                    {item?.song_count || '0 songs'}
+                    {item?.song_count + ' songs' || '0 songs'}
                 </AppText>
             </TouchableOpacity>
         );
@@ -339,7 +376,7 @@ export default function PlayListScreen() {
                 </TouchableOpacity>
             </View> */}
             <Header
-                headername={'Classic Playlists'}
+                headername={t('Search.ClassicPlaylists')}
                 headertitle={t('Search.DiscovertimelessSudanesecollections')}
                 rightIcon={Images.bell}
                 onRightPress={() => { (navigation as any).navigate('NotificationScreen', { previousScreen: 'PlayListScreen' }) }}
@@ -466,6 +503,9 @@ export default function PlayListScreen() {
                             renderItem={renderPlaylist}
                             contentContainerStyle={{
                                 paddingBottom: 8,
+                                paddingTop: 10,
+                                paddingRight: 10,
+                                overflow: 'visible',
                             }}
                         />
                     ) : (
@@ -505,7 +545,7 @@ export default function PlayListScreen() {
                                 />
 
                                 <View style={styles.selectedInfo}>
-                                    <AppText
+                                    {/* <AppText
                                         style={{
                                             color: '#FF741D',
                                             fontSize: 12,
@@ -514,7 +554,7 @@ export default function PlayListScreen() {
                                         numberOfLines={1}
                                     >
                                         {selectedPlaylist.creator_name}
-                                    </AppText>
+                                    </AppText> */}
                                     <AppText
                                         style={styles.selectedTitle}
                                         numberOfLines={1}
@@ -531,7 +571,7 @@ export default function PlayListScreen() {
                                     </AppText>
 
                                     <AppText style={styles.selectedCount}>
-                                        {selectedPlaylist.song_count ||
+                                        {selectedPlaylist.song_count + ' songs' ||
                                             '0 songs'}
                                     </AppText>
                                 </View>
@@ -743,6 +783,7 @@ const styles = StyleSheet.create({
     playlistCard: {
         width: 150,
         marginRight: 14,
+        overflow: 'visible'
     },
 
     selectedPlaylistCard: {
@@ -756,6 +797,7 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
         position: 'relative',
         backgroundColor: '#202020',
+
     },
 
     playButton: {
@@ -803,6 +845,7 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 16,
         fontFamily: Inter.bold,
+        textAlign: 'left'
     },
 
     selectedDescription: {
@@ -811,6 +854,7 @@ const styles = StyleSheet.create({
         lineHeight: 16,
         marginTop: 4,
         fontFamily: Inter.regular,
+        textAlign: 'left'
     },
 
     selectedCount: {
@@ -818,6 +862,7 @@ const styles = StyleSheet.create({
         fontSize: 11,
         marginTop: 5,
         fontFamily: Inter.medium,
+        textAlign: 'left'
     },
 
     mainPlayButton: {

@@ -320,7 +320,7 @@ const LanguageScreen = () => {
                                         fontSize={13}
                                         fontFamily={Inter.medium}
                                     >
-                                        {changingLanguage ? 'Please wait...' : 'Confirm'}
+                                        {changingLanguage ? t('common.Pleasewait') : t('common.Confirm')}
                                     </AppText>
                                 </LinearGradient>
                             </TouchableOpacity>

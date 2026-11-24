@@ -415,7 +415,7 @@ const NotificationScreen = () => {
 
                     <AppText
                         style={styles.notificationMessage}
-                        numberOfLines={2}
+                        numberOfLines={3}
                     >
                         {item.message}
                     </AppText>

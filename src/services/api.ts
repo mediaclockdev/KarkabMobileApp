@@ -16,7 +16,8 @@ import { storage } from '../share/storage/mmkv'
 import apiUrls from './apiUrls'
 
 
-const BASE_URL = 'https://karkab.mediaclocksoft.com.au/'
+// const BASE_URL = 'https://karkab.mediaclocksoft.com.au/'
+const BASE_URL = 'https://api.karkab.com.au'
 
 interface CustomAxiosRequestConfig extends AxiosRequestConfig {
   _retry?: boolean
@@ -78,7 +79,7 @@ class ApiService {
                   if (!originalRequest.headers) {
                     originalRequest.headers = {}
                   }
-                  ;(originalRequest.headers as any).Authorization =
+                  ; (originalRequest.headers as any).Authorization =
                     `Bearer ${newToken}`
                   resolve(this.api(originalRequest))
                 } else {
@@ -101,7 +102,7 @@ class ApiService {
               if (!originalRequest.headers) {
                 originalRequest.headers = {}
               }
-              ;(originalRequest.headers as any).Authorization =
+              ; (originalRequest.headers as any).Authorization =
                 `Bearer ${newAccessToken}`
 
               return this.api(originalRequest)
@@ -160,7 +161,7 @@ class ApiService {
               if (!user && existingAuthData) {
                 try {
                   user = JSON.parse(existingAuthData).user
-                } catch {}
+                } catch { }
               }
               const authData = {
                 user: user ?? null,
@@ -196,7 +197,7 @@ class ApiService {
             )
             return newToken
           }
-        } catch {}
+        } catch { }
       }
 
       return null
@@ -236,26 +237,26 @@ class ApiService {
   // ---------------------------------
   // ERROR NORMALIZER
   // ---------------------------------
- private normalizeError(
-  error: AxiosError
-): NormalizedError {
-  if (!error.response) {
-    return {
-      message: 'Network error. Please check connection.',
+  private normalizeError(
+    error: AxiosError
+  ): NormalizedError {
+    if (!error.response) {
+      return {
+        message: 'Network error. Please check connection.',
+      }
     }
+
+    const status = error.response.status
+
+    const responseData = error.response.data as any
+
+    const message =
+      responseData?.error ||
+      responseData?.message ||
+      'Something went wrong'
+
+    return { message, status }
   }
-
-  const status = error.response.status
-
-  const responseData = error.response.data as any
-
-  const message =
-    responseData?.error ||
-    responseData?.message ||
-    'Something went wrong'
-
-  return { message, status }
-}
 
   // ---------------------------------
   // REQUEST METHODS

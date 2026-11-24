@@ -33,7 +33,7 @@ import PeopleWhoSang from '../share/components/PeopleWhoSang';
 import PopularSongs from '../share/components/PopularSongs';
 import ArtistRow from '../share/components/ArtistRow';
 import LinearGradient from 'react-native-linear-gradient';
-import { addsong, loaderstate, setAuthenticated, setLoginState, showToast } from '../auth/redux/authSlice';
+import { addsong, loaderstate, setAuthenticated, setLoginState, setPlaylistQueue, showToast } from '../auth/redux/authSlice';
 import { getLastPlayed } from '../services/lastPlayed';
 import { GlobalImage } from '../share/utils/GlobalImage';
 import { useTranslation } from 'react-i18next';
@@ -42,12 +42,9 @@ import { SvgUri } from 'react-native-svg';
 import { storage } from '../share/storage/mmkv';
 import TrackPlayer from '@rntp/player';
 import { fontScale, ms } from '../share/constants/scale';
+import TagLIst from '../share/components/TagLIst';
 
 const { width } = Dimensions.get('window');
-
-
-
-
 
 
 
@@ -345,6 +342,7 @@ const Home = () => {
 
   // Spotify Navigation helper
   const openPlayer = (songId: number) => {
+
     navigation.navigate('.', { id: songId, previousScreen: 'Home' });
   };
 
@@ -409,8 +407,10 @@ const Home = () => {
                   <TouchableOpacity
                     onPress={() => {
                       navigation.navigate('SongsListScreen', {
+                        title: t('Home.RecentlyPlayed'),
                         songs: artistmixsongdata,
                         previousScreen: 'Home',
+                        type: 'recentlyPlayed',
                       });
                     }}
                     activeOpacity={0.4}
@@ -435,7 +435,7 @@ const Home = () => {
                   </TouchableOpacity>
                 </View>
 
-                <SelectedArtistMix
+                {/* <SelectedArtistMix
                   data={artistmixsongdata}
                   onPress={(artist) => {
                     console.log('Artist selected:', artist);
@@ -443,7 +443,9 @@ const Home = () => {
                   onPlay={(artist) => {
                     openPlayer(artist.id);
                   }}
-                />
+                /> */}
+                <TagLIst data={artistmixsongdata} />
+
               </>)
               : null
           }

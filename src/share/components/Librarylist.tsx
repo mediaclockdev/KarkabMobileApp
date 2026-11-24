@@ -874,6 +874,8 @@ export type MusicItem = {
 
   artist_name?: string;
 
+  updated_at?: string;
+
 };
 
 interface LibrarylistProps {
@@ -884,9 +886,9 @@ interface LibrarylistProps {
 
   loading: boolean;
 
-  onLikePress?: () => void;
+  onLikePress?: (item?: MusicItem) => void;
 
-  onDislikePress?: () => void;
+  onDislikePress?: (item?: MusicItem) => void;
 
   onSingPress?: (item: MusicItem) => void;
 
@@ -1064,9 +1066,9 @@ const Librarylist = ({
 
       const response = await ApiService.post(apiUrls.addfavorite(id));
 
-      const res = response.data;
+      const res = (response as any).data;
 
-      if (res.success) {
+      if (res?.success) {
 
         setSongs(prev =>
 
@@ -1092,9 +1094,9 @@ const Librarylist = ({
 
       const response = await ApiService.delete(apiUrls.addfavorite(id));
 
-      const res = response.data;
+      const res = (response as any).data;
 
-      if (res.success) {
+      if (res?.success) {
 
         setSongs(prev =>
 
@@ -1144,7 +1146,7 @@ const Librarylist = ({
 
         : await ApiService.delete(apiUrls.addfavorite(id));
 
-      const res = response.data;
+      const res = (response as any).data;
 
       if (!res?.success) {
 
@@ -1152,7 +1154,7 @@ const Librarylist = ({
 
       }
 
-      nextFavorite ? onLikePress?.() : onDislikePress?.();
+      nextFavorite ? onLikePress?.(item) : onDislikePress?.(item);
 
     } catch (error: any) {
 
@@ -1188,15 +1190,17 @@ const Librarylist = ({
 
   const handleEndReached = () => {
 
+    if (loading || loadingMore || !hasMore || !onLoadMore || songs.length === 0) {
+
+      return;
+
+    }
+
     if (!onEndReachedCalledDuringMomentum.current) {
 
-      if (!loading && !loadingMore && hasMore && onLoadMore) {
+      onEndReachedCalledDuringMomentum.current = true;
 
-        onEndReachedCalledDuringMomentum.current = true;
-
-        onLoadMore();
-
-      }
+      onLoadMore();
 
     }
 
@@ -1206,7 +1210,7 @@ const Librarylist = ({
 
     onEndReachedCalledDuringMomentum.current = false;
 
-  }, [loadingMore, musicData?.length]);
+  }, [loadingMore, songs.length]);
 
   const renderFooter = () => {
 
@@ -1282,10 +1286,10 @@ const Librarylist = ({
     }
 
   };
-  const getTimeAgo = (updated_at) => {
+  const getTimeAgo = (updated_at?: any) => {
     if (!updated_at) return '';
 
-    const diff = new Date() - new Date(updated_at);
+    const diff = new Date().getTime() - new Date(updated_at).getTime();
 
     const minutes = Math.floor(diff / (1000 * 60));
     const hours = Math.floor(diff / (1000 * 60 * 60));
@@ -1415,6 +1419,7 @@ const Librarylist = ({
               color={isActive ? ACCENT : TEXT_PRIMARY}
 
               numberOfLines={1}
+              style={{ textAlign: 'left' }}
             >
 
               {item.title || item?.song_name}
@@ -1431,6 +1436,7 @@ const Librarylist = ({
               marginTop={3}
 
               numberOfLines={1}
+              style={{ textAlign: 'left' }}
             >
 
               {item.artist || item.album_name || item?.artist_name}
@@ -1472,7 +1478,42 @@ const Librarylist = ({
 
                 </View>
               ) : null}
+
             </View>
+            {
+              type == 'recordings' ?
+                <View
+                  style={{
+                    paddingVertical: 3,
+                    paddingHorizontal: 10,
+                    borderWidth: 1,
+                    borderColor: '#FC6101',
+                    borderRadius: 10,
+                    alignSelf: 'flex-start',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    backgroundColor: 'rgba(252, 97, 1, 0.18)',
+                    flexDirection: 'row',
+                    gap: 6,
+                    marginTop: 5
+                  }}
+                >
+                  <AppImage
+                    source={item.status == 'private' ? Logo.lock : Logo.glob}
+                    height={10}
+                    width={10}
+                    tintColor="#FC6101"
+                  />
+
+                  <AppText
+                    color="#FFF"
+                    fontSize={10}
+                    fontFamily={Inter.regular}
+                  >
+                    {item.status ? item.status.charAt(0).toUpperCase() + item.status.slice(1) : ''}
+                  </AppText>
+                </View>
+                : null}
           </TouchableOpacity>
 
           {/* Right actions */}
@@ -1546,6 +1587,8 @@ const Librarylist = ({
                 </TouchableOpacity>
             }
 
+
+
           </View>
         </View>
       </LinearGradient>
@@ -1604,7 +1647,19 @@ const Librarylist = ({
 
       }}
 
+      onScrollEndDrag={() => {
+
+        onEndReachedCalledDuringMomentum.current = false;
+
+      }}
+
       onMomentumScrollBegin={() => {
+
+        onEndReachedCalledDuringMomentum.current = false;
+
+      }}
+
+      onMomentumScrollEnd={() => {
 
         onEndReachedCalledDuringMomentum.current = false;
 
@@ -1627,7 +1682,7 @@ const Librarylist = ({
           <View style={styles.centerContainer}>
             <AppImage source={Logo.ymusic} width={20} height={20} />
             <AppText color={color.darkthemetext} fontSize={14} marginTop={10}>
-              No songs found
+              {type === 'recordings' ? 'No recordings found' : (t('Library.nosongsfound') || 'No songs found')}
             </AppText>
           </View>
         )

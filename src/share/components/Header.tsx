@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 
 import {
   View,
@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   Image,
   Text,
+  Platform,
+  I18nManager,
 } from 'react-native'
 
 import AppText from '../components/AppText'
@@ -17,31 +19,74 @@ import LinearGradient from 'react-native-linear-gradient'
 import { navigate } from '../../navigation/NavigationService'
 import { useTranslation } from 'react-i18next'
 import { useNotificationCount } from '../../services/NotificationCountContext'
+import apiUrls from "../../services/apiUrls";
+import ApiService from '../../services/api';
 
 interface HeaderProps {
   headername?: string
   headertitle?: string
+  headertitle2?: any
   rightIcon?: any
   onRightPress?: () => void
   rightView?: any
   backpress?: () => void
 }
-const { t } = useTranslation();
+
 const Header: React.FC<HeaderProps> = ({
   headername = 'Library',
-  headertitle = t('Library.Yourmusiccollection'),
+  headertitle = 'Karaoke Sessions',
+  headertitle2,
   rightIcon,
   onRightPress,
   rightView,
   backpress,
 }) => {
   const color = useAppColors();
+  const { t } = useTranslation();
   const { unreadCount } = useNotificationCount();
+  const [profiledetailcount, setProfileDetailCount] = useState('')
+  const fetchProfileData = async () => {
+    try {
+
+      const response = await ApiService.get(apiUrls.profileApi)
+
+      const data = (response as any).data
+      console.log(data.DefaultKaraokeSession, "PROFILE API RESPONSE")
+
+      if (data?.success) {
+        setProfileDetailCount(data.DefaultKaraokeSession)
+      }
+
+    } catch (error) {
+      console.log("PROFILE ERROR:", error)
+    }
+    finally {
+
+    }
+  }
+
+  useEffect(() => {
+    fetchProfileData()
+  }, [])
+  const formatCount = (count: number | string) => {
+    const num = Number(count) || 0;
+
+    if (num >= 10000000) {
+      return `${(num / 10000000).toFixed(1).replace(/\.0$/, '')} Cr`;
+    }
+
+    if (num >= 1000000) {
+      return `${(num / 1000000).toFixed(1).replace(/\.0$/, '')} M`;
+    }
+
+    return num.toLocaleString('en-IN');
+  };
+
   return (
-    <View style={{ paddingHorizontal: 5, paddingVertical: 14, }}>
+    <View style={{ paddingHorizontal: 5, paddingBottom: 14, paddingTop: Platform.OS === 'ios' ? 8 : 14 }}>
 
 
-      {headername == 'Search' || headername == 'Library' || headername == 'Profile' || headername == 'Classic Playlists' ?
+      {headername == 'Search' || headername == t('BottomTab.Library') || headername == t('BottomTab.Profile') || headername == t('Search.ClassicPlaylists') ?
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 5 }}>
           <AppImage
             source={Logo.mainlogo}
@@ -74,9 +119,14 @@ const Header: React.FC<HeaderProps> = ({
         {/* Left Content */}
 
         {
-          headername == 'Playlists' || headername == 'Downloads' ?
+          backpress ?
             <TouchableOpacity
               onPress={backpress}
+              style={{
+                marginRight: I18nManager.isRTL ? 0 : 20,
+                marginLeft: I18nManager.isRTL ? 20 : 0,
+                transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }],
+              }}
             >
               <AppImage
                 source={
@@ -86,7 +136,6 @@ const Header: React.FC<HeaderProps> = ({
                 width={19}
                 resizeMode="cover"
                 tintColor="#FFFF"
-                style={{ marginRight: 20 }}
               />
             </TouchableOpacity> : null
         }
@@ -98,7 +147,7 @@ const Header: React.FC<HeaderProps> = ({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
 
             <AppText
-              fontSize={headername == 'Library' ? 22 : headername == 'Profile' ? 22 : 22}
+              fontSize={headername == t('BottomTab.Library') ? 22 : headername == t('BottomTab.Profile') ? 22 : 22}
               fontWeight="700"
               color={color.darkthemetext}
               fontFamily={Inter.bold}
@@ -106,7 +155,7 @@ const Header: React.FC<HeaderProps> = ({
               {headername}
             </AppText>
             {
-              headername == 'Library' ?
+              headername == t('BottomTab.Library') ?
                 <AppImage
                   source={Logo.ymusic}
                   height={28}
@@ -116,7 +165,7 @@ const Header: React.FC<HeaderProps> = ({
                     marginTop: 5,
                   }}
                 /> :
-                headername == 'Profile' ?
+                headername == t('BottomTab.Profile') ?
                   <AppImage
                     source={Logo.person}
                     height={19}
@@ -133,20 +182,33 @@ const Header: React.FC<HeaderProps> = ({
             }
 
           </View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
 
-          <AppText
-            fontSize={14}
-            color={headername == 'Search' ? '#FFF195' : '#FC6101'}
-            marginTop={5}
-            fontFamily={Inter.regular}
-            style={{ alignItems: 'flex-start', alignSelf: 'flex-start' }}
-          >
-            {headertitle}
-          </AppText>
+
+            <AppText
+              fontSize={16}
+              color={headername == 'Search' ? '#FFF195' : '#FC6101'}
+              marginTop={5}
+              fontFamily={Inter.regular}
+              style={{ alignItems: 'flex-start', alignSelf: 'flex-start' }}
+            >
+              {headertitle}
+            </AppText>
+            {headername == t('BottomTab.Library') ?
+              <AppText
+                fontSize={16}
+                color={'#ffff'}
+                marginTop={5}
+                fontFamily={Inter.bold}
+                style={{ alignItems: 'flex-start', alignSelf: 'flex-start' }}
+              >
+                {formatCount(profiledetailcount)}
+              </AppText> : null}
+          </View>
         </View>
 
 
-        {headername == 'Library' ?
+        {headername == t('BottomTab.Library') ?
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 5 }}>
             {/* <View>
               <AppText
@@ -216,7 +278,7 @@ const Header: React.FC<HeaderProps> = ({
 
 
               </LinearGradient> :
-              headername == 'Library' ?
+              headername == t('BottomTab.Library') ?
                 <View style={{ position: 'relative' }}>
                   <LinearGradient
                     colors={['#FDCD00', '#FF8300']}
@@ -272,15 +334,10 @@ const Header: React.FC<HeaderProps> = ({
                     </Text>
                   </View>
                 </View> :
-                <View>
-                  <LinearGradient
-                    colors={['#FDCD00', '#FF8300']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={{
-                      borderRadius: 25,
-                    }}
-                  >
+
+                headername == t('BottomTab.Profile') ?
+                  <View>
+
                     <TouchableOpacity
                       onPress={onRightPress}
                       activeOpacity={0.8}
@@ -291,50 +348,114 @@ const Header: React.FC<HeaderProps> = ({
                         justifyContent: 'center',
                         alignItems: 'center',
                         backgroundColor: color.darkbackround,
-                        margin: 1,
+                        //  margin: 1,
                       }}
                     >
                       <Image
                         source={rightIcon}
                         style={{
-                          width: 14,
-                          height: 19,
+                          width: 24,
+                          height: 24,
                           resizeMode: 'contain',
                         }}
+                        tintColor={'#FA6144'}
                       />
 
 
                     </TouchableOpacity>
-                  </LinearGradient>
-                  {unreadCount > 0 && (
-                    <View
-                      style={{
-                        position: 'absolute',
-                        top: -5,
-                        right: -5,
-                        minWidth: 17,
-                        height: 17,
-                        borderRadius: 10,
-                        backgroundColor: '#FC6101',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        paddingHorizontal: 3,
-                        borderWidth: 1,
-                        borderColor: color.darkbackround,
-                      }}
-                    >
-                      <Text
+
+                    {unreadCount > 0 && (
+                      <View
                         style={{
-                          color: '#FFFFFF',
-                          fontSize: 9,
-                          fontWeight: 'bold',
+                          position: 'absolute',
+                          top: -2,
+                          right: -2,
+                          minWidth: 17,
+                          height: 17,
+                          borderRadius: 10,
+                          backgroundColor: '#FC6101',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          paddingHorizontal: 3,
+                          borderWidth: 1,
+                          borderColor: color.darkbackround,
                         }}
                       >
-                        {unreadCount > 99 ? '99+' : unreadCount}
-                      </Text>
-                    </View>
-                  )}
-                </View>
+                        <Text
+                          style={{
+                            color: '#FFFFFF',
+                            fontSize: 9,
+                            fontWeight: 'bold',
+                          }}
+                        >
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </Text>
+                      </View>
+                    )}
+                  </View> :
+                  <View>
+                    <LinearGradient
+                      colors={['#FDCD00', '#FF8300']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={{
+                        borderRadius: 25,
+                      }}
+                    >
+                      <TouchableOpacity
+                        onPress={onRightPress}
+                        activeOpacity={0.8}
+                        style={{
+                          width: 39,
+                          height: 39,
+                          borderRadius: 24,
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          backgroundColor: color.darkbackround,
+                          margin: 1,
+                        }}
+                      >
+                        <Image
+                          source={rightIcon}
+                          style={{
+                            width: 14,
+                            height: 19,
+                            resizeMode: 'contain',
+                          }}
+                        />
+
+
+                      </TouchableOpacity>
+                    </LinearGradient>
+                    {unreadCount > 0 && (
+                      <View
+                        style={{
+                          position: 'absolute',
+                          top: -5,
+                          right: -5,
+                          minWidth: 17,
+                          height: 17,
+                          borderRadius: 10,
+                          backgroundColor: '#FC6101',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          paddingHorizontal: 3,
+                          borderWidth: 1,
+                          borderColor: color.darkbackround,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color: '#FFFFFF',
+                            fontSize: 9,
+                            fontWeight: 'bold',
+                          }}
+                        >
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
 
           }
           {/* <TouchableOpacity

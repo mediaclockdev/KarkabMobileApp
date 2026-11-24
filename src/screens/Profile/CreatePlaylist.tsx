@@ -29,6 +29,7 @@ import apiUrls from '../../services/apiUrls';
 import { showToast } from '../../auth/redux/authSlice';
 import { useAppDispatch } from '../../share/hooks/useAppSelector';
 import { playPlaylistById } from '../../services/player';
+import { useTranslation } from 'react-i18next';
 
 type Playlist = {
     id: string;
@@ -279,6 +280,7 @@ const SwipeablePlaylistCard: React.FC<SwipeableCardProps> = ({
                             fontWeight="600"
                             fontFamily={Inter.medium}
                             numberOfLines={1}
+                            style={{ textAlign: 'left' }}
                         >
                             {item.name}
                         </AppText>
@@ -290,6 +292,7 @@ const SwipeablePlaylistCard: React.FC<SwipeableCardProps> = ({
                             fontFamily={Inter.regular}
                             marginTop={5}
                             numberOfLines={1}
+                            style={{ textAlign: 'left' }}
                         >
                             {item.description}
                         </AppText>
@@ -414,6 +417,7 @@ const CreatePlaylist = () => {
     const route = useRoute();
     const colors = useAppColors();
     const dispatch = useAppDispatch();
+    const { t } = useTranslation();
 
     const [search, setSearch] = useState('');
     const [deletingPlaylist, setDeletingPlaylist] = useState(false);
@@ -972,8 +976,8 @@ const CreatePlaylist = () => {
             ]}
         >
             <Header
-                headername="Playlists"
-                headertitle="Your music, your way"
+                headername={t('Library.Playlists')}
+                headertitle={t('Profile.Yourmusicyourway')}
                 rightIcon={Images.bell}
                 onRightPress={() => {
                     navigation.navigate('NotificationScreen', { previousScreen: 'CreatePlaylist' });
@@ -1009,7 +1013,7 @@ const CreatePlaylist = () => {
                 <TextInput
                     value={search}
                     onChangeText={setSearch}
-                    placeholder="Search playlists..."
+                    placeholder={t('Profile.Searchplaylists')}
                     placeholderTextColor="#716B69"
                     style={[
                         styles.searchInput,
@@ -1041,7 +1045,7 @@ const CreatePlaylist = () => {
                         fontWeight="600"
                         fontFamily={Inter.medium}
                     >
-                        My Playlists
+                        {t('Library.MyPlaylists')}
                     </AppText>
 
                     <AppText
@@ -1050,6 +1054,7 @@ const CreatePlaylist = () => {
                         fontWeight="400"
                         fontFamily={Inter.regular}
                         marginTop={4}
+                        style={{ textAlign: 'left' }}
                     >
                         {filteredPlaylists.length} playlists
                     </AppText>
@@ -1101,7 +1106,7 @@ const CreatePlaylist = () => {
                                     fontWeight="600"
                                     fontFamily={Inter.medium}
                                 >
-                                    + Create
+                                    + {t('Profile.Create')}
                                 </AppText>
                             </LinearGradient>
                         </TouchableOpacity>

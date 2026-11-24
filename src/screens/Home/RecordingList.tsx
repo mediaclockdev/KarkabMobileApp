@@ -88,14 +88,14 @@ export default function RecordingList() {
                 const list = Array.isArray(data?.recordings)
                     ? data.recordings
                     : [];
-                console.log(list, "lkjjbbhb")
+
                 const recordingList = list.map(
                     (item: any) => ({
                         ...item,
                         isRecording: true,
                     })
                 );
-
+                console.log(recordingList, "lkjjbbhb")
                 setSongdata(recordingList);
                 setNumberofsong(recordingList.length);
             } else {
@@ -187,83 +187,44 @@ export default function RecordingList() {
      */
     const filteredSongs = (songdata || [])
         .filter((song: any) => {
-            const search =
-                searchText
-                    .toLowerCase()
-                    .trim();
+            const search = searchText.toLowerCase().trim();
 
-            const title =
-                String(
-                    song?.title ||
-                    song?.song?.title ||
-                    song?.name ||
-                    ''
-                );
+            const title = String(
+                song?.title ||
+                song?.song?.title ||
+                song?.name ||
+                ''
+            );
 
             const artistName =
                 typeof song?.user === 'object'
-                    ? String(
-                        song?.user?.name || ''
-                    )
+                    ? String(song?.user?.name || '')
                     : String(
                         song?.user ||
                         song?.song?.user?.name ||
                         ''
                     );
 
-            const category =
-                String(
-                    song?.categoryName ||
-                    song?.category?.name ||
-                    ''
-                );
+            const category = String(
+                song?.categoryName ||
+                song?.category?.name ||
+                ''
+            );
 
             return (
-                title
-                    .toLowerCase()
-                    .includes(search) ||
-                artistName
-                    .toLowerCase()
-                    .includes(search) ||
-                category
-                    .toLowerCase()
-                    .includes(search)
+                title.toLowerCase().includes(search) ||
+                artistName.toLowerCase().includes(search) ||
+                category.toLowerCase().includes(search)
             );
         })
-        .sort(
-            (
-                a: any,
-                b: any
-            ) => {
-                const titleA = String(
-                    a?.title ||
-                    a?.song?.title ||
-                    a?.name ||
-                    ''
-                );
+        .sort((a: any, b: any) => {
+            const dateA = new Date(a?.updated_at || 0).getTime();
+            const dateB = new Date(b?.updated_at || 0).getTime();
 
-                const titleB = String(
-                    b?.title ||
-                    b?.song?.title ||
-                    b?.name ||
-                    ''
-                );
-
-                const comparison =
-                    titleA.localeCompare(
-                        titleB,
-                        ['ar', 'en'],
-                        {
-                            sensitivity:
-                                'base',
-                        }
-                    );
-
-                return sortOrder === 'asc'
-                    ? comparison
-                    : -comparison;
-            }
-        );
+            return sortOrder === 'asc'
+                ? dateA - dateB
+                : dateB - dateA;
+        });
 
 
     useEffect(() => {
@@ -407,7 +368,7 @@ export default function RecordingList() {
                                     Inter.regular
                                 }
                             >
-                                All Recordings
+                                {t('Home.AllRecordings')}
                             </AppText>
 
                             <AppText
@@ -465,7 +426,7 @@ export default function RecordingList() {
                                     onChangeText={
                                         setSearchText
                                     }
-                                    placeholder="Search recordings..."
+                                    placeholder={t('Home.Searchrecordings')}
                                     placeholderTextColor="#CDCECB"
                                     style={{
                                         fontSize: 10,

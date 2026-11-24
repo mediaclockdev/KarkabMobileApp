@@ -9,7 +9,9 @@
     "somethingWentWrong": "حدث خطأ ما",
     "restartManually": "يرجى إغلاق التطبيق وإعادة فتحه لتطبيق اللغة الجديدة.",
     "Confirm": "تأكيد",
-    "Delete": "حذف"
+    "Delete": "حذف",
+    "save": "حفظ",
+    "Pleasewait": "يرجى الانتظار..."
   },
   "auth": {
     "login": {
@@ -29,7 +31,9 @@
       "and": "و",
       "privacy": "سياسة الخصوصية",
       "loginFailed": "فشل تسجيل الدخول",
-      "encore": "مرة أخرى"
+      "encore": "مرة أخرى",
+      "Email": "البريد الإلكتروني",
+      "Password": "كلمة المرور"
     },
     "signup": {
       "title": "إنشاء حساب",
@@ -147,11 +151,12 @@
     "Songs": "الأغاني",
     "Discoverthousandsof": "اكتشف الآلاف من",
     "Sudanesesongs": "الأغاني السودانية",
-    "Yourrecorded": "تسجيلاتك",
     "Yourrecordedshowhere": "سيظهر أداؤك المُسجَّل هنا",
     "RecentlyPlayed": "تم تشغيلها مؤخرًا",
     "Artists": "الفنانون",
-    "BrowseCollections": "تصفّح المجموعات"
+    "BrowseCollections": "تصفّح المجموعات",
+    "AllRecordings": "جميع التسجيلات",
+    "Searchrecordings": "ابحث عن التسجيلات..."
   },
   "Search": {
     "whatwouldtosingtoday?": "ما الأغنية التي ترغب في غنائها اليوم؟",
@@ -160,6 +165,7 @@
     "TrendingNow": "الرائج الآن",
     "Trendingwilappeasoon": "ستظهر الأغاني الرائجة هنا قريبًا.",
     "Songcategory": "فئة الأغاني",
+    "Yourrecorded": "تسجيلاتك",
     "ClassicPlaylists": "قوائم التشغيل الكلاسيكية",
     "Explorecuratedcollections": "استكشف المجموعات المختارة",
     "NoPlaylistsFound": "لم يتم العثور على قوائم تشغيل",
@@ -167,7 +173,18 @@
     "AbeautifuollectionoftimelessSudanesemusic": "مجموعة رائعة من الموسيقى السودانية الخالدة",
     "Thisplaylisoesnthaveanysongsyet": "لا تحتوي قائمة التشغيل هذه على أي أغانٍ حتى الآن.",
     "DiscovertimelessSudanesecollections": "اكتشف مجموعات سودانية خالدة",
-    "NoSongsFound": "لم يتم العثور على أغا"
+    "NoSongsFound": "لم يتم العثور على أغا",
+    "Findyourfavoritesongsartists": "ابحث عن أغانيك وفنانيك المفضلين",
+    "Search": "بحث",
+    "Searchsongsartistscollections": "ابحث عن الأغاني والفنانين والمجموعات…",
+    "All": "الكل",
+    "Songs": "الأغاني",
+    "Artists": "الفنانون",
+    "Collections": "المجموعات",
+    "Categories": "الفئات",
+    "AllArtists": "جميع الفنانين",
+    "AllCollections": "جميع المجموعات",
+    "AllCategories": "جميع الفئات"
   },
   "Library": {
     "Rooms": "الغرف",
@@ -176,6 +193,7 @@
     "norecordingfound": "لم يتم العثور على تسجيلات",
     "Karaoke": "كاريوكي",
     "madeyournextgathering": "مُعدّ لتجمّعك القادم",
+    "singnow": "غنِّ الآن",
     "allsongs": "جميع الأغاني",
     "searchsongs,artists...": "ابحث عن الأغاني والفنانين...",
     "VIPpremium": "اشتراك VIP المميز",
@@ -201,7 +219,8 @@
     "MyPlaylists": "قوائمي الموسيقية",
     "Sort": "ترتيب",
     "Loadingmorsongs": "...جارٍ تحميل المزيد من الأغاني",
-    "Sing": "غنِّ"
+    "Sing": "غنى",
+    "KaraokeSessions": "جلسات الكاريوكي"
   },
   "Player": {
     "Nowplaying": "يُشغَّل الآن",
@@ -225,7 +244,7 @@
     "Preferences": "التفضيلات",
     "Notifications": "الإشعارات",
     "Accountsettings": "إعدادات الحساب",
-    "Permissions": "الأذونات",
+    "Permissions": "أذونات التطبيق",
     "AboutKarkab": "حول كركاب",
     "Termsprivacy": "الشروط والخصوصية",
     "Logout": "تسجيل الخروج",
@@ -247,7 +266,16 @@
     "Yourlanguagepreferencethroughapp": "سيتم استخدام اللغة التي تفضلها في جميع أنحاء التطبيق.",
     "ChangeLanguage": "تغيير اللغة",
     "Areyouwanttochangetheapplanguage": "هل أنت متأكد أنك تريد تغيير لغة التطبيق؟",
-    "Theapplicationreloadtoapplythechangesproperly": "سيتم إعادة تشغيل التطبيق لتطبيق التغييرات بشكل صحيح."
+    "Theapplicationreloadtoapplythechangesproperly": "سيتم إعادة تشغيل التطبيق لتطبيق التغييرات بشكل صحيح.",
+    "Account&privacy": "الحساب والخصوصية",
+    "Reportaproblem": "الإبلاغ عن مشكلة",
+    "Help": "المساعدة",
+    "Yourmusicyourway": "موسيقاك، على طريقتك",
+    "Searchplaylists": "ابحث عن قوائم التشغيل..",
+    "Create": "إنشاء",
+    "AddSongs": "إضافة أغاني",
+    "songsinthisplaylist": "الأغاني في قائمة التشغيل هذه",
+    "PlayAll": "تشغيل الكل"
   },
   "SongAction": {
     "AddtoFavorite": "إضافة إلى المفضلة",
@@ -258,6 +286,46 @@
     "Share": "مشاركة",
     "CopySongLink": "نسخ رابط الأغنية",
     "RequestPublicVerification": "طلب التحقق للنشر العام",
-    "Remove": "إزالة"
+    "Remove": "إزالة",
+    "Rename": "إعادة تسمية",
+    "RenameRecording": "إعادة تسمية التسجيل",
+    "RecordingTitle": "عنوان التسجيل *"
+  },
+  "Recording": {
+    "StudioRecording": "تسجيل في الاستوديو",
+    "ReadytoSing": "هل أنت مستعد للغناء؟",
+    "BrowseLibrary": "تصفّح المكتبة",
+    "Chooseatrackfromyourlibraryorstartanow": "اختر مقطعًا من مكتبتك أو ابدأ تسجيلًا صوتيًا حرًا الآن!",
+    "Recordcleanvocalsanytime": "سجّل صوتك بوضوح في أي وقت",
+    "Realtimekaraokehighlights": "إبرازات الكاريوكي في الوقت الفعلي",
+    "Exportandshareyoursongs": "صدّر أغانيك وشاركها",
+    "FreestyleVocals": "غناء حر",
+    "WordSyncLyrics": "كلمات متزامنة مع الغناء",
+    "SaveShareRecord": "احفظ وشارك وسجّل",
+    "ViewallRecording": "عرض جميع التسجيلات",
+    "Yourecordedofthissong": "لقد سجّلت جزءًا من هذه الأغنية",
+    "Recordingstopped": "توقف التسجيل",
+    "Saverecording": "حفظ التسجيل",
+    "Saved": "تم الحفظ بنجاح!",
+    "Recordingname": "اسم التسجيل",
+    "AlbumPicture": "صورة الألبوم",
+    "Addsongdetailsbeforesaving": "أضف تفاصيل الأغنية قبل الحفظ",
+    "ChangePhoto": "تغيير الصورة",
+    "UploadAlbumPicture": "تحميل صورة الألبوم",
+    "TaptochoosefromGalleryorCamera": "اضغط للاختيار من المعرض أو الكاميرا",
+    "SongTitle": "عنوان الأغنية",
+    "AlbumName": "اسم الألبوم",
+    "UpdateSaveAgain": "حدّث واحفظ مرة أخرى",
+    "ConfirmUploadRecording": "تأكيد ورفع التسجيل",
+    "Private": "خاص",
+    "Public": "عام",
+    "Enteralbumname": "أدخل اسم الألبوم",
+    "Entertitle": "أدخل العنوان"
+  },
+  "BottomTab": {
+    "Home": "الرئيسية",
+    "Playlist": "قوائم التشغيل",
+    "Library": "المكتبة",
+    "Profile": "الملف الشخصي"
   }
 }

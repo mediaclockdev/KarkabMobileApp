@@ -16,11 +16,12 @@ import { Inter } from '../../share/constants/fonts';
 import { Images, Logo } from '../../share/constants/media';
 import { useNavigation } from '@react-navigation/native';
 import { storage } from '../../share/storage/mmkv';
-import { addsong, setAuthenticated } from '../../auth/redux/authSlice';
+import { addsong, logout, setAuthenticated } from '../../auth/redux/authSlice';
 import { useAppDispatch } from '../../share/hooks/useAppSelector';
 import Toast from 'react-native-toast-message';
 import apiUrls from '../../services/apiUrls';
 import ApiService from '../../services/api';
+import authService from '../../services/auth.service';
 import TrackPlayer from '@rntp/player';
 import { useTranslation } from "react-i18next";
 
@@ -63,14 +64,19 @@ const SettingScreen = () => {
             {
                 text: btnTxt,
                 onPress: async () => {
-                    storage.set('userToken', '');
-                    const token = storage.getString('userToken');
-                    console.log(token, "fkfckfv")
-                    await TrackPlayer.stop();
-                    dispatch(
-                        addsong(''),)
+                    try {
+                        await authService.logout().catch(() => { });
+                    } catch { }
+                    storage.remove('userToken');
+                    storage.remove('authData');
+                    storage.remove('savedCredentials');
+                    try {
+                        await TrackPlayer.stop();
+                        await TrackPlayer.reset();
+                    } catch { }
+                    dispatch(addsong(''));
+                    dispatch(logout());
                     dispatch(setAuthenticated(false));
-
                 },
             },
 
@@ -244,7 +250,8 @@ const SettingScreen = () => {
                 {/* Account & Privacy */}
                 <View style={styles.sectionHeader}>
                     <AppText style={styles.sectionTitle}>
-                        Account & privacy
+                        {t('Profile.Account&privacy')}
+
                     </AppText>
                 </View>
 
@@ -290,13 +297,13 @@ const SettingScreen = () => {
 
                 {/* Help */}
                 <View style={styles.sectionHeader}>
-                    <AppText style={styles.sectionTitle}>Help</AppText>
+                    <AppText style={styles.sectionTitle}>{t('Profile.Help')}</AppText>
                 </View>
 
                 <View style={styles.settingsCard}>
                     {renderSettingRow({
                         icon: Logo.chatbox,
-                        title: 'Report a problem',
+                        title: t('Profile.Reportaproblem'),
                         onPress: () =>
                             (navigation as any).navigate('ContactUsScreen'),
                     })}
@@ -317,10 +324,10 @@ const SettingScreen = () => {
 
                     {renderSettingRow({
                         icon: Logo.reportfile,
-                        title: 'Terms & Privacy',
+                        title: t('Profile.Termsprivacy'),
                         onPress: () => {
                             Alert.alert(
-                                'Terms & privacy',
+                                t('Profile.Termsprivacy'),
                                 'Choose which document you want to view.',
                                 [
                                     {

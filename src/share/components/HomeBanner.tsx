@@ -21,6 +21,7 @@ import AppImage from './AppImage';
 import { useNavigation } from '@react-navigation/native'
 import { GlobalImage } from '../utils/GlobalImage';
 import RenderHTML from 'react-native-render-html';
+import { useTranslation } from 'react-i18next'
 const { width } = Dimensions.get('window');
 
 
@@ -29,6 +30,7 @@ const HomeBanner = ({ data }: { data: any[] }) => {
   const navigation = useNavigation();
   const [activeIndex, setActiveIndex] = useState(0);
   const { width: screenWidth } = useWindowDimensions();
+  const { t } = useTranslation();
 
 
   useEffect(() => {
@@ -47,7 +49,7 @@ const HomeBanner = ({ data }: { data: any[] }) => {
             index: nextIndex,
             animated: true,
           });
-        } catch (_e) {}
+        } catch (_e) { }
 
         return nextIndex;
       });
@@ -154,7 +156,7 @@ const HomeBanner = ({ data }: { data: any[] }) => {
         showsHorizontalScrollIndicator={false}
         keyExtractor={(item, index) => String(item.id ?? index)}
         onMomentumScrollEnd={onScroll}
-        onScrollToIndexFailed={() => {}}
+        onScrollToIndexFailed={() => { }}
         renderItem={({ item }) => (
 
           <TouchableOpacity activeOpacity={0.9}>
@@ -310,7 +312,8 @@ const HomeBanner = ({ data }: { data: any[] }) => {
                       color={"#FFFF"}
                       fontFamily={Inter.regular}
                     >
-                      {"Sing Now"}
+                      {t('Library.singnow')}
+
                     </AppText>
                     <AppImage
                       source={Images.bannerdots}

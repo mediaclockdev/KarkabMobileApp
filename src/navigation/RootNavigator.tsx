@@ -4,7 +4,7 @@ import MainTabNavigator from './MainTabNavigator';
 import AuthNavigator from './AuthNavigator';
 import AppLoader from '../share/components/AppLoader';
 import { storage } from '../share/storage/mmkv';
-import { hideToast, loginSuccess, setAuthenticated } from '../auth/redux/authSlice';
+import { hideToast, loginSuccess, logout, setAuthenticated } from '../auth/redux/authSlice';
 import CustomToast from '../share/components/CustomToast';
 
 const RootNavigator: React.FC = () => {
@@ -19,14 +19,11 @@ const RootNavigator: React.FC = () => {
         const token = storage.getString('userToken');
         const authDataStr = storage.getString('authData');
 
-        if (token || authDataStr) {
+        if (token && authDataStr) {
             try {
-                let parsed: any = {};
-                if (authDataStr) {
-                    parsed = JSON.parse(authDataStr);
-                }
+                const parsed = JSON.parse(authDataStr);
                 const activeToken = token || parsed.accessToken;
-                if (activeToken) {
+                if (activeToken && token) {
                     dispatch(
                         loginSuccess({
                             user: parsed.user ?? null,
@@ -38,11 +35,20 @@ const RootNavigator: React.FC = () => {
                 } else {
                     storage.remove('authData');
                     storage.remove('userToken');
+                    storage.remove('savedCredentials');
+                    dispatch(logout());
                 }
             } catch {
                 storage.remove('authData');
                 storage.remove('userToken');
+                storage.remove('savedCredentials');
+                dispatch(logout());
             }
+        } else {
+            storage.remove('authData');
+            storage.remove('userToken');
+            storage.remove('savedCredentials');
+            dispatch(logout());
         }
         setHydrated(true);
     }, [dispatch]);

@@ -35,7 +35,7 @@ export default function TagLIst({
 
     const handlePress = (item: TagLIstItem) => {
         (navigation as any).navigate('.', {
-            previousScreen: 'Search',
+            previousScreen: 'Home',
             id: item.id,
 
         });
@@ -67,20 +67,22 @@ export default function TagLIst({
                                         : item?.image
                                 }
                                 width={145}
-                                height={145}
+                                height={155}
                                 resizeMode="cover"
+
                             />
 
                             {/* Bottom Image Overlay */}
-                            <View style={styles.imageOverlay} />
+                            {/* <View style={styles.imageOverlay} /> */}
 
                             {/* Play Button */}
                             <View style={styles.playButton}>
                                 <AppImage
                                     source={Images.playicon}
-                                    width={13}
-                                    height={13}
+                                    width={10}
+                                    height={10}
                                     resizeMode="contain"
+                                    tintColor={'#FF741D'}
                                 />
                             </View>
                         </View>
@@ -107,7 +109,7 @@ export default function TagLIst({
                             </AppText>
 
                             {/* Likes */}
-                            <View style={styles.likesContainer}>
+                            {/* <View style={styles.likesContainer}>
                                 <AppImage
                                     source={Images.ylit}
                                     width={12}
@@ -123,7 +125,7 @@ export default function TagLIst({
                                 >
                                     {item?.likes_count ?? 0}
                                 </AppText>
-                            </View>
+                            </View> */}
                         </View>
                     </TouchableOpacity>
                 )}
@@ -134,7 +136,7 @@ export default function TagLIst({
 
 const styles = StyleSheet.create({
     listContainer: {
-        paddingHorizontal: 10,
+        //  paddingHorizontal: 10,
         paddingVertical: 12,
     },
 
@@ -143,15 +145,15 @@ const styles = StyleSheet.create({
     },
 
     card: {
-        width: 145,
+        width: 115,
         borderRadius: 14,
         overflow: 'hidden',
         backgroundColor: '#1A1919',
     },
 
     imageContainer: {
-        width: 145,
-        height: 145,
+        width: 115,
+        height: 105,
         position: 'relative',
         overflow: 'hidden',
     },
@@ -169,11 +171,13 @@ const styles = StyleSheet.create({
         position: 'absolute',
         right: 8,
         bottom: 8,
-        width: 38,
-        height: 38,
+        width: 28,
+        height: 28,
         borderRadius: 19,
-        backgroundColor: '#BC4402',
+        backgroundColor: '#FFFF',
         alignItems: 'center',
+        borderColor: '#FF741D',
+        borderWidth: 1,
         justifyContent: 'center',
     },
 

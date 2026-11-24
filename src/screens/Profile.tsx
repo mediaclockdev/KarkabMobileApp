@@ -1,5 +1,5 @@
 
-import { ActivityIndicator, Alert, Image, ImageBackground, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { ActivityIndicator, Alert, Image, ImageBackground, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 import Header from "../share/components/Header";
 import { Banner, BottomIcons, Images, Logo } from "../share/constants/media";
 import color, { useAppColors } from "../share/constants/color";
@@ -9,7 +9,8 @@ import LinearGradient from "react-native-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Inter } from "../share/constants/fonts";
 import { useAppDispatch } from "../share/hooks/useAppSelector";
-import { addsong, loaderstate, openSongAction, setAuthenticated, showToast } from "../auth/redux/authSlice";
+import { addsong, loaderstate, logout, openSongAction, setAuthenticated, showToast } from "../auth/redux/authSlice";
+import authService from "../services/auth.service";
 import Sound, {
     AudioEncoderAndroidType,
     AudioSourceAndroidType,
@@ -487,14 +488,19 @@ const Profile = () => {
             {
                 text: btnTxt,
                 onPress: async () => {
-                    storage.set('userToken', '');
-                    const token = storage.getString('userToken');
-                    console.log(token, "fkfckfv")
+                    try {
+                        await authService.logout().catch(() => { });
+                    } catch { }
+                    storage.remove('userToken');
+                    storage.remove('authData');
+                    storage.remove('savedCredentials');
+                    try {
+                        await TrackPlayer.stop();
+                        await TrackPlayer.reset();
+                    } catch { }
+                    dispatch(addsong(''));
+                    dispatch(logout());
                     dispatch(setAuthenticated(false));
-                    await TrackPlayer.stop();
-                    dispatch(
-                        addsong
-                            (''),)
                 },
             },
 
@@ -589,7 +595,7 @@ const Profile = () => {
 
 
                 <Header
-                    headername={'Profile'}
+                    headername={t('BottomTab.Profile')}
                     headertitle={t('Library.Yourjourneyyourvoice')}
                     rightIcon={Images.bell}
                     onRightPress={() => { (navigation as any).navigate('NotificationScreen', { previousScreen: 'Profile' }) }}
@@ -599,8 +605,8 @@ const Profile = () => {
                             height: 40,
 
                             flexDirection: 'row',
-                            borderWidth: 1,
-                            borderColor: color.brown,
+                            // borderWidth: 1,
+                            // borderColor: color.brown,
 
                             justifyContent: 'center',
                             alignItems: 'center',
@@ -615,8 +621,10 @@ const Profile = () => {
                         >
                             <AppImage
                                 source={Images.setting}
-                                width={18}
-                                height={19}
+                                width={30}
+                                height={30}
+                                tintColor={'#A83DDA'}
+                                resizeMode="contain"
 
                             />
 
@@ -738,8 +746,10 @@ const Profile = () => {
                                     onPress: () =>
 
                                         (navigation as any).navigate('SongsListScreen' as never, {
+                                            title: t('Home.RecentlyPlayed'),
                                             songs: recentlyPlayed,
                                             previousScreen: 'Profile',
+                                            type: 'recentlyPlayed',
                                         } as never),
                                 },
                             ].map((item, index) => (
@@ -778,7 +788,7 @@ const Profile = () => {
                         </View>
 
                         {/* Recent Recordings */}
-                        <View style={styles.recentHeader}>
+                        {/* <View style={styles.recentHeader}>
                             <AppText
                                 color="#FFFFFF"
                                 fontSize={15}
@@ -812,9 +822,9 @@ const Profile = () => {
                                     ›
                                 </AppText>
                             </TouchableOpacity>
-                        </View>
+                        </View> */}
 
-                        {recdata?.length > 0 ? (
+                        {/* {recdata?.length > 0 ? (
                             <View style={styles.recordingCard}>
                                 {recdata.slice(0, 3).map((item, index) => (
                                     <View
@@ -847,6 +857,37 @@ const Profile = () => {
                                             >
                                                 {item.duration || '00:00'} · {getTimeAgo(item.updated_at)}
                                             </AppText>
+                                            <View
+                                                style={{
+                                                    paddingVertical: 3,
+                                                    paddingHorizontal: 10,
+                                                    borderWidth: 1,
+                                                    borderColor: '#FC6101',
+                                                    borderRadius: 10,
+                                                    alignSelf: 'flex-start',
+                                                    justifyContent: 'center',
+                                                    alignItems: 'center',
+                                                    backgroundColor: 'rgba(252, 97, 1, 0.18)',
+                                                    flexDirection: 'row',
+                                                    gap: 6,
+                                                    marginTop: 5
+                                                }}
+                                            >
+                                                <AppImage
+                                                    source={item.status == 'private' ? Logo.lock : Logo.glob}
+                                                    height={10}
+                                                    width={10}
+                                                    tintColor="#FC6101"
+                                                />
+
+                                                <AppText
+                                                    color="#FFF"
+                                                    fontSize={10}
+                                                    fontFamily={Inter.regular}
+                                                >
+                                                    {item.status?.charAt(0).toUpperCase() + item.status?.slice(1)}
+                                                </AppText>
+                                            </View>
                                         </View>
 
                                         <TouchableOpacity
@@ -890,7 +931,7 @@ const Profile = () => {
                                     {t('Profile.Norecordingsfound')}
                                 </AppText>
                             </View>
-                        )}
+                        )} */}
 
                         {/* Create Playlist */}
                         <TouchableOpacity
@@ -947,7 +988,7 @@ const styles = StyleSheet.create({
     },
 
     scrollContent: {
-        paddingBottom: 20,
+        paddingBottom: Platform.OS === 'ios' ? 20 : 60,
     },
 
     loaderContainer: {

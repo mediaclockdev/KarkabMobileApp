@@ -56,11 +56,11 @@ const PeopleWhoSang = ({
                         resizeMode="cover"
                     />
 
-                    {isLive && (
+                    {/* {isLive && (
                         <View style={styles.liveDot}>
                             <View style={styles.dot} />
                         </View>
-                    )}
+                    )} */}
                 </View>
 
                 {/* Recording Information */}
@@ -86,15 +86,16 @@ const PeopleWhoSang = ({
 
                     <View style={styles.bottomInfo}>
                         {isLive ? (
-                            <View style={styles.liveBadge}>
-                                <AppText
-                                    fontSize={9}
-                                    fontFamily={Inter.semibold}
-                                    color="#22C983"
-                                >
-                                    LIVE
-                                </AppText>
-                            </View>
+                            // <View style={styles.liveBadge}>
+                            //     <AppText
+                            //         fontSize={9}
+                            //         fontFamily={Inter.semibold}
+                            //         color="#F46E00"
+                            //     >
+                            //         LIVE
+                            //     </AppText>
+                            // </View>
+                            null
                         ) : (
                             <AppText
                                 fontSize={9}
@@ -230,7 +231,7 @@ const styles = StyleSheet.create({
         width: 7,
         height: 7,
         borderRadius: 5,
-        backgroundColor: '#22C983',
+        backgroundColor: '#F46E00',
     },
 
     artistInfo: {
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
     },
 
     liveBadge: {
-        backgroundColor: 'rgba(34,201,131,0.12)',
+        backgroundColor: 'rgba(252, 97, 1, 0.18)',
         paddingHorizontal: 5,
         paddingVertical: 2,
         borderRadius: 4,

@@ -17,13 +17,16 @@ interface AuthState {
     error: string | null,
     userCountry: any | null,
     playsong: any | null,
-    playlistQueue: any[],
-    playlistIndex: number,
+
     toast: ToastState
     isPaused: boolean,
     hideMiniPlayer: boolean,
     songAction: SongActionState | null,
     recordingRefresh: number;
+    playlistQueue: any[];
+    originalQueue: any[]; // Backup to restore order when shuffle turns OFF
+    playlistIndex: number;
+    isShuffle: Boolean;
 }
 
 
@@ -59,6 +62,8 @@ const initialState: AuthState = {
         song: null,
     },
     recordingRefresh: 0,
+    originalQueue: [],
+    isShuffle: false
 }
 
 const authSlice = createSlice({
@@ -100,7 +105,12 @@ const authSlice = createSlice({
         logout: (state) => {
             state.user = null
             state.accessToken = null
+            state.refreshToken = null
             state.isAuthenticated = false
+            state.playsong = null
+            state.playlistQueue = []
+            state.playlistIndex = 0
+            state.originalQueue = []
         },
 
         restoreSession: (state) => {
@@ -127,6 +137,9 @@ const authSlice = createSlice({
         setPlaylistQueue: (state, action: PayloadAction<{ songs: any[]; initialIndex?: number }>) => {
             state.playlistQueue = action.payload.songs || [];
             state.playlistIndex = action.payload.initialIndex ?? 0;
+
+            state.originalQueue = action.payload.songs;
+
             if (state.playlistQueue[state.playlistIndex]) {
                 state.playsong = state.playlistQueue[state.playlistIndex];
             }
@@ -165,6 +178,36 @@ const authSlice = createSlice({
         refreshRecordings(state) {
             state.recordingRefresh += 1;
         },
+        toggleShuffleMode: (state) => {
+            const nextShuffle = !state.isShuffle;
+            state.isShuffle = nextShuffle;
+
+            const currentSong = state.playlistQueue[state.playlistIndex];
+
+            if (nextShuffle) {
+                // 1. Save original order before shuffling
+                state.originalQueue = [...state.playlistQueue];
+
+                // 2. Fisher-Yates shuffle remaining songs, keeping currentSong at index 0
+                const others = state.playlistQueue.filter(
+                    (s) => String(s.id) !== String(currentSong?.id)
+                );
+                for (let i = others.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [others[i], others[j]] = [others[j], others[i]];
+                }
+
+                state.playlistQueue = currentSong ? [currentSong, ...others] : others;
+                state.playlistIndex = 0;
+            } else {
+                // Restore original album/list order and find current song's true index
+                state.playlistQueue = [...state.originalQueue];
+                const restoredIndex = state.originalQueue.findIndex(
+                    (s) => String(s.id) === String(currentSong?.id)
+                );
+                state.playlistIndex = restoredIndex !== -1 ? restoredIndex : 0;
+            }
+        },
     },
 })
 
@@ -189,6 +232,7 @@ export const {
     openSongAction,
     closeSongAction,
     refreshRecordings,
+    toggleShuffleMode,
 } = authSlice.actions
 
 export default authSlice.reducer

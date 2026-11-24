@@ -909,7 +909,7 @@ const MiniPlayer = ({ onNext, onPrevious, bottomOffset = 78 }: MiniPlayerProps) 
                     <AppText numberOfLines={1} style={styles.title}>
                         {currentSong.title || 'Unknown Song'}
                     </AppText>
-                    <AppText numberOfLines={1} style={styles.artist}>
+                    <AppText numberOfLines={1} style={styles.artist} >
                         {currentSong.artist ||
                             currentSong.song?.artist ||
                             currentSong.album_name ||
@@ -1044,11 +1044,13 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 13,
         fontWeight: '700',
+        textAlign: 'left'
     },
     artist: {
         color: 'rgba(255, 255, 255, 0.55)',
         fontSize: 11,
         marginTop: 2,
+        textAlign: 'left'
     },
     actionsRow: {
         flexDirection: 'row',

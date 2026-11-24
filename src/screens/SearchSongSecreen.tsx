@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     View,
     StyleSheet,
@@ -21,6 +21,7 @@ import AppText from '../share/components/AppText';
 import Librarylist from '../share/components/Librarylist';
 import ArtistListItem from '../share/components/ArtistListItem';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 const { width } = Dimensions.get('window');
 
@@ -41,17 +42,18 @@ interface TabItem {
     label: string;
 }
 
-const TABS: TabItem[] = [
-    { key: 'all', label: 'All' },
-    { key: 'song', label: 'Songs' },
-    { key: 'artist', label: 'Artists' },
-    { key: 'collection', label: 'Collections' },
-    { key: 'category', label: 'Categories' },
-];
-
 export default function SearchSongSecreen() {
     const navigation = useNavigation<any>();
     const route = useRoute();
+    const { t } = useTranslation();
+
+    const TABS: TabItem[] = useMemo(() => [
+        { key: 'all', label: t('Search.All') || 'All' },
+        { key: 'song', label: t('Search.Songs') || 'Songs' },
+        { key: 'artist', label: t('Search.Artists') || 'Artists' },
+        { key: 'collection', label: t('Search.Collections') || 'Collections' },
+        { key: 'category', label: t('Search.Categories') || 'Categories' },
+    ], [t]);
 
     const { previousScreen } = (route.params as {
         previousScreen?: string;
@@ -485,15 +487,18 @@ export default function SearchSongSecreen() {
                             fontSize={22}
                             fontFamily={Inter.bold}
                             color="#FFF"
+                            style={{ textAlign: 'left' }}
                         >
-                            Search
+                            {t('Search.Search')}
+
                         </AppText>
                         <AppText
                             fontSize={12}
                             color="#FF741D"
-                            style={{ marginTop: 2 }}
+                            style={{ marginTop: 2, textAlign: 'left' }}
                         >
-                            Find your favorite songs & artists
+                            {t('Search.Findyourfavoritesongsartists')}
+
                         </AppText>
                     </View>
                 </View>
@@ -511,7 +516,8 @@ export default function SearchSongSecreen() {
                         <TextInput
                             value={searchText}
                             onChangeText={setSearchText}
-                            placeholder="Search songs, artists, collections..."
+
+                            placeholder={t('Search.Searchsongsartistscollections')}
                             placeholderTextColor="#7C7C82"
                             returnKeyType="search"
                             onSubmitEditing={() =>
@@ -636,7 +642,7 @@ export default function SearchSongSecreen() {
                                                 <AppText
                                                     style={styles.sectionTitle}
                                                 >
-                                                    Artists
+                                                    {t('Search.Artists')}
                                                 </AppText>
                                                 {searchResults.artists?.length >
                                                     3 && (
@@ -652,7 +658,8 @@ export default function SearchSongSecreen() {
                                                                     styles.seeAllText
                                                                 }
                                                             >
-                                                                See all
+                                                                {t('Home.Seeall')}
+
                                                             </AppText>
                                                         </TouchableOpacity>
                                                     )}
@@ -680,7 +687,7 @@ export default function SearchSongSecreen() {
                                                 <AppText
                                                     style={styles.sectionTitle}
                                                 >
-                                                    Songs
+                                                    {t('Search.Songs')}
                                                 </AppText>
                                                 {searchResults.songs?.length >
                                                     5 && (
@@ -694,7 +701,7 @@ export default function SearchSongSecreen() {
                                                                     styles.seeAllText
                                                                 }
                                                             >
-                                                                See all
+                                                                {t('Home.Seeall')}
                                                             </AppText>
                                                         </TouchableOpacity>
                                                     )}
@@ -714,7 +721,7 @@ export default function SearchSongSecreen() {
                                                 <AppText
                                                     style={styles.sectionTitle}
                                                 >
-                                                    Collections
+                                                    {t('Search.Collections')}
                                                 </AppText>
                                                 {searchResults.collections
                                                     ?.length > 3 && (
@@ -730,7 +737,7 @@ export default function SearchSongSecreen() {
                                                                     styles.seeAllText
                                                                 }
                                                             >
-                                                                See all
+                                                                {t('Home.Seeall')}
                                                             </AppText>
                                                         </TouchableOpacity>
                                                     )}
@@ -751,7 +758,7 @@ export default function SearchSongSecreen() {
                                                 <AppText
                                                     style={styles.sectionTitle}
                                                 >
-                                                    Categories
+                                                    {t('Search.Categories')}
                                                 </AppText>
                                                 {searchResults.categories
                                                     ?.length > 3 && (
@@ -767,7 +774,7 @@ export default function SearchSongSecreen() {
                                                                     styles.seeAllText
                                                                 }
                                                             >
-                                                                See all
+                                                                {t('Home.Seeall')}
                                                             </AppText>
                                                         </TouchableOpacity>
                                                     )}
@@ -789,8 +796,8 @@ export default function SearchSongSecreen() {
                                     <View style={styles.sectionHeader}>
                                         <AppText style={styles.sectionTitle}>
                                             {searchText.trim()?.length > 0
-                                                ? `Songs (${searchResults.songs?.length})`
-                                                : `All Songs (${searchResults.songs?.length})`}
+                                                ? `${t('Home.Songs')} (${searchResults.songs?.length})`
+                                                : `${t('Library.allsongs')} (${searchResults.songs?.length})`}
                                         </AppText>
                                     </View>
                                     <Librarylist
@@ -807,8 +814,8 @@ export default function SearchSongSecreen() {
                                     <View style={styles.sectionHeader}>
                                         <AppText style={styles.sectionTitle}>
                                             {searchText.trim()?.length > 0
-                                                ? `Artists (${searchResults.artists?.length})`
-                                                : `All Artists (${searchResults.artists?.length})`}
+                                                ? `${t('Home.Artists')} (${searchResults.artists?.length})`
+                                                : `${t('Search.AllArtists')} (${searchResults.artists?.length})`}
                                         </AppText>
                                     </View>
                                     {searchResults.artists.map((item: any) => (
@@ -829,8 +836,8 @@ export default function SearchSongSecreen() {
                                     <View style={styles.sectionHeader}>
                                         <AppText style={styles.sectionTitle}>
                                             {searchText.trim()?.length > 0
-                                                ? `Collections (${searchResults.collections?.length})`
-                                                : `All Collections (${searchResults.collections?.length})`}
+                                                ? `${t('Search.Collections')} (${searchResults.collections?.length})`
+                                                : `${t('Search.AllCollections')} (${searchResults.collections?.length})`}
                                         </AppText>
                                     </View>
                                     {renderCollectionsList(
@@ -845,8 +852,8 @@ export default function SearchSongSecreen() {
                                     <View style={styles.sectionHeader}>
                                         <AppText style={styles.sectionTitle}>
                                             {searchText.trim()?.length > 0
-                                                ? `Categories (${searchResults.categories?.length})`
-                                                : `All Categories (${searchResults.categories?.length})`}
+                                                ? `${t('Search.Categories')} (${searchResults.categories?.length})`
+                                                : `${t('Search.AllCategories')} (${searchResults.categories?.length})`}
                                         </AppText>
                                     </View>
                                     {renderCategoriesList(
@@ -1096,7 +1103,7 @@ const styles = StyleSheet.create({
 
 
     activeTabGradient: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         borderRadius: 19,
     },
 
@@ -1109,6 +1116,7 @@ const styles = StyleSheet.create({
     tabActiveGradient: {
         height: 38,
         minWidth: 108,
+        //   paddingHorizontal: 18,
         borderRadius: 19,
         justifyContent: 'center',
         alignItems: 'center',

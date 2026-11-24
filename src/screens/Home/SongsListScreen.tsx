@@ -44,14 +44,16 @@ export default function SongsListScreen() {
         filter = false,
         artist,
         type,
-        feature
-    } = route.params as {
+        feature,
+        title,
+    } = (route.params || {}) as {
         songs?: any;
         previousScreen?: string;
         filter?: boolean;
         artist?: any;
         type?: string;
         feature?: string;
+        title?: string;
     };
 
     const [songdata, setSongdata] = useState<any[]>([]);
@@ -423,34 +425,45 @@ export default function SongsListScreen() {
      * English + Arabic
      * -----------------------------------------
      */
-    const filteredSongs = (songdata || [])
-        .filter((song: any) => {
-            const search = normalizeText(searchText);
+    const isRecentlyPlayed =
+        type === 'recentlyPlayed' ||
+        title === t('Home.RecentlyPlayed') ||
+        title === 'Recently Played';
 
-            // Show everything when search is empty
-            if (!search) {
-                return true;
-            }
+    const filteredSongs = (() => {
+        const filtered = (songdata || [])
+            .filter((song: any) => {
+                const search = normalizeText(searchText);
 
-            const title = normalizeText(song?.title);
+                // Show everything when search is empty
+                if (!search) {
+                    return true;
+                }
 
-            const artistName = normalizeText(
-                typeof song?.artist === 'object'
-                    ? song?.artist?.name
-                    : song?.artist
-            );
+                const songTitle = normalizeText(song?.title);
 
-            const category = normalizeText(
-                song?.categoryName
-            );
+                const artistName = normalizeText(
+                    typeof song?.artist === 'object'
+                        ? song?.artist?.name
+                        : song?.artist
+                );
 
-            return (
-                title.includes(search) ||
-                artistName.includes(search) ||
-                category.includes(search)
-            );
-        })
-        .sort((a: any, b: any) => {
+                const category = normalizeText(
+                    song?.categoryName
+                );
+
+                return (
+                    songTitle.includes(search) ||
+                    artistName.includes(search) ||
+                    category.includes(search)
+                );
+            });
+
+        if (isRecentlyPlayed) {
+            return filtered;
+        }
+
+        return [...filtered].sort((a: any, b: any) => {
             const comparison = String(a?.title || '').localeCompare(
                 String(b?.title || ''),
                 ['ar', 'en'],
@@ -463,6 +476,7 @@ export default function SongsListScreen() {
                 ? comparison
                 : -comparison;
         });
+    })();
 
     return (
         <SafeAreaView
@@ -531,7 +545,7 @@ export default function SongsListScreen() {
                                         styles.title
                                     }
                                 >
-                                    {' '}{t('Home.Songs')}
+                                    {' '}{title || t('Home.Songs')}
                                 </Text>
 
                                 <Text

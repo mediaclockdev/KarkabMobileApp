@@ -25,7 +25,7 @@ import AppImage from '../share/components/AppImage';
 import color from '../share/constants/color';
 import { Inter } from '../share/constants/fonts';
 import { useAppDispatch } from '../share/hooks/useAppSelector';
-import { showToast } from '../auth/redux/authSlice';
+import { showToast, refreshRecordings } from '../auth/redux/authSlice';
 import { Images, Logo, Banner } from '../share/constants/media';
 import { storage } from '../share/storage/mmkv';
 import { useTranslation } from 'react-i18next';
@@ -39,6 +39,7 @@ export interface SongAction {
     id: string;
     title: string;
     icon?: any;
+    iconText?: string;
     onPress: () => void;
     danger?: boolean;
 }
@@ -48,6 +49,7 @@ interface SongActionSheetProps {
     song?: any;
     onClose: () => void;
     onDeleted?: (songId: number | string) => void;
+    onRenamed?: (songId: number | string, newTitle: string) => void;
 }
 interface Song {
     id: number;
@@ -63,6 +65,7 @@ const SongActionSheet = ({
     song,
     onClose,
     onDeleted,
+    onRenamed,
 }: SongActionSheetProps) => {
     const dispatch = useAppDispatch();
     const { t } = useTranslation();
@@ -71,6 +74,11 @@ const SongActionSheet = ({
     ).current;
 
     const [mounted, setMounted] = React.useState(visible);
+
+    // --- Rename Recording Feature State ---
+    const [renameModalVisible, setRenameModalVisible] = React.useState(false);
+    const [renameTitle, setRenameTitle] = React.useState('');
+    const [isRenaming, setIsRenaming] = React.useState(false);
 
     // --- Playlist Feature State ---
     const [playlistModalVisible, setPlaylistModalVisible] = React.useState(false);
@@ -572,6 +580,81 @@ const SongActionSheet = ({
         }
     };
 
+    const handleRenameRecording = async () => {
+        const trimmed = renameTitle.trim();
+        if (!trimmed) {
+            dispatch(
+                showToast({
+                    visible: true,
+                    message: 'Please enter a title for the recording.',
+                    type: 'error',
+                }),
+            );
+            return;
+        }
+
+        const recordingId = song?.id;
+        if (!recordingId) {
+            setRenameModalVisible(false);
+            closeSheet();
+            return;
+        }
+
+        try {
+            setIsRenaming(true);
+            const endpoint = apiUrls.renamerecording(recordingId);
+            const payload = {
+                title: trimmed,
+                // name: trimmed,
+                // album_name: trimmed,
+            };
+            console.log(payload, "kkkjjjjj")
+
+            let response: any;
+
+            response = await ApiService.post(endpoint, payload);
+            console.log(response.data, "hhhh")
+            const data = response?.data;
+            if (data?.success === false) {
+                dispatch(
+                    showToast({
+                        visible: true,
+                        message: data?.message || 'Unable to rename recording.',
+                        type: 'error',
+                    }),
+                );
+                return;
+            }
+
+            dispatch(refreshRecordings());
+            onRenamed?.(recordingId, trimmed);
+            dispatch(
+                showToast({
+                    visible: true,
+                    message: data?.message || 'Recording renamed successfully.',
+                    type: 'success',
+                }),
+            );
+
+            setRenameModalVisible(false);
+            closeSheet();
+        } catch (error: any) {
+            console.log('RENAME RECORDING ERROR:', error?.response?.data || error);
+            dispatch(
+                showToast({
+                    visible: true,
+                    message:
+                        error?.response?.data?.message ||
+                        error?.message ||
+                        'Unable to rename recording.',
+                    type: 'error',
+                }),
+            );
+        } finally {
+            setIsRenaming(false);
+        }
+    };
+
     const handleRemovesong = async (
         songId: number | string,
         playlistId: number | string,
@@ -976,6 +1059,19 @@ const SongActionSheet = ({
             },
         },
 
+        ...(song?.recording_url
+            ? [
+                {
+                    id: 'rename',
+                    title: t('SongAction.Rename') || 'Rename',
+                    iconText: '✎',
+                    onPress: () => {
+                        setRenameTitle(song?.title || song?.name || song?.album_name || '');
+                        setRenameModalVisible(true);
+                    },
+                },
+            ]
+            : []),
         ...(song?.recording_url && song?.public_request_status != 'approved'
             ? [
                 {
@@ -1119,6 +1215,17 @@ const SongActionSheet = ({
                                         }
                                         resizeMode="contain"
                                     />
+                                ) : action.iconText ? (
+                                    <AppText
+                                        fontSize={18}
+                                        color={
+                                            action.danger
+                                                ? '#FF4B4C'
+                                                : color.darkthemetext
+                                        }
+                                    >
+                                        {action.iconText}
+                                    </AppText>
                                 ) : (
                                     <AppText
                                         fontSize={20}
@@ -1355,6 +1462,70 @@ const SongActionSheet = ({
                     </View>
                 </View>
             </Modal>
+
+            {/* Rename Recording Modal */}
+            <Modal
+                visible={renameModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setRenameModalVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={styles.playlistModalContainer}>
+                        <View style={styles.modalHeaderInner}>
+                            <AppText
+                                color={color.darkthemetext}
+                                fontSize={17}
+                                fontFamily={Inter.semibold}
+                            >
+                                {t('SongAction.RenameRecording') || 'Rename Recording'}
+                            </AppText>
+                            <TouchableOpacity
+                                onPress={() => setRenameModalVisible(false)}
+                            >
+                                <AppText color="#8F8986" fontSize={25}>
+                                    ×
+                                </AppText>
+                            </TouchableOpacity>
+                        </View>
+
+                        <AppText
+                            color={color.darkthemetext}
+                            fontSize={13}
+                            fontFamily={Inter.medium}
+                            style={{ marginTop: 10 }}
+                        >
+                            {t('SongAction.RecordingTitle') || 'Recording Title *'}
+                        </AppText>
+                        <TextInput
+                            value={renameTitle}
+                            onChangeText={setRenameTitle}
+                            placeholder={t('SongAction.EnterRecordingTitle') || 'Enter recording title'}
+                            placeholderTextColor="#716B69"
+                            style={styles.modalInput}
+                            autoFocus
+                        />
+
+                        <TouchableOpacity
+                            style={styles.modalSubmitBtn}
+                            onPress={handleRenameRecording}
+                            disabled={isRenaming}
+                        >
+                            {isRenaming ? (
+                                <ActivityIndicator color="#FFF" />
+                            ) : (
+                                <AppText
+                                    color="#FFF"
+                                    fontSize={14}
+                                    fontFamily={Inter.semibold}
+                                >
+                                    {t('common.save') || 'Save'}
+                                </AppText>
+                            )}
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </Modal>
         </View>
     );
 };
@@ -1489,7 +1660,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
     },
     modalSubmitBtn: {
-        backgroundColor: '#FA6144',
+        backgroundColor: '#FF6315',
         borderRadius: 8,
         alignItems: 'center',
         paddingVertical: 14,

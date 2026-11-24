@@ -1,7 +1,8 @@
 import i18n from "../localization/i18n";
 import { AppLanguage } from "../localization/supportLang";
 
-export const BASE_URL = 'https://karkab.mediaclocksoft.com.au';
+// export const BASE_URL = 'https://karkab.mediaclocksoft.com.au';
+export const BASE_URL = 'https://api.karkab.com.au';
 const getLanguage = () => {
   const activeCode = i18n.language.split('-')[0] as AppLanguage;
   // console.log(activeCode, "kkkk")
@@ -73,6 +74,8 @@ const apiUrls = {
   recentlypalyed: `/api/songs/recently-played?language=${getLanguage()}`,
   searchapi: `/api/search?language=${getLanguage()}`,
   sharesong: (id: string | number, type: string | number) => `/api/recordings/${id}/share?language=${getLanguage()}&type=${type}`,
+  adjacentrecording: (id: number | string) => `/api/recordings/${id}/adjacent?language=${getLanguage()}`,
+  renamerecording: (id: number | string) => `/api/recordings/${id}?language=${getLanguage()}`,
 
 };
 

@@ -11,6 +11,7 @@ import { BottomIcons, Images } from '../share/constants/media';
 import color, { useAppColors } from '../share/constants/color';
 import GradientText from '../share/components/GradientText';
 import AppImageLg from '../share/components/AppImageLg';
+import { useTranslation } from 'react-i18next';
 
 const ACTIVE_COLOR = '#E52450';
 // const INACTIVE_COLOR = '#D4AF37';
@@ -22,10 +23,10 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({
   navigation,
 }) => {
   const color = useAppColors();
-
+  const { t } = useTranslation();
   // Hide the tab bar when '.' screen is focused
   const currentRouteName = state.routes[state.index]?.name;
-  if (currentRouteName === '.') {
+  if (currentRouteName === 'Recording') {
     return null;
   }
 
@@ -45,10 +46,10 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({
           ? Images.songplay
           : Images.songplay;
 
-      case '.':
+      case 'Recording':
         return focused
           ? BottomIcons.singl
-          : BottomIcons.audio;
+          : BottomIcons.singl;
 
       case 'Profile':
         return focused
@@ -67,7 +68,7 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({
   return (
     <View style={[styles.container, { backgroundColor: color.darkbackround }]}>
       {state.routes
-        .filter(route => route.name !== 'Recording' && route.name !== 'ArtistScreen' && route.name !== 'SongsScreen'
+        .filter(route => route.name !== 'ArtistScreen' && route.name !== 'SongsScreen'
           && route.name !== 'SudaneseClassicsScreen'
           && route.name !== 'Browsemood'
           && route.name !== 'SongsListScreen'
@@ -79,6 +80,7 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({
           && route.name !== 'GenreScreen'
           && route.name !== 'PerformanceScreen'
           && route.name !== 'SettingScreen'
+          && route.name !== '.'
           && route.name !== 'ManageProfileScreen'
           && route.name !== 'NotificationScreen'
           && route.name !== 'CreatePlaylist'
@@ -117,11 +119,11 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({
               style={styles.tabItem}
               activeOpacity={0.7}
             >
-              {route.name === '.' ? (
+              {route.name === 'Recording' ? (
                 <Image
                   source={icon}
                   style={[styles.icon, { height: 58, width: 58 }]}
-                  tintColor={isFocused ? undefined : INACTIVE_COLOR}
+                  //  tintColor={isFocused ? undefined : INACTIVE_COLOR}
                   resizeMode="cover"
                 />
               ) : route.name === 'Profile' ? (
@@ -165,7 +167,7 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({
                 )
               )}
 
-              {route.name !== '.' && (
+              {route.name !== 'Recording' && (
                 isFocused ? (
                   // <GradientText style={styles.label}>
                   //   {route.name === 'PlayListScreen' ? 'Playlist' : route.name}
@@ -176,7 +178,11 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({
                       { color: '#FA6144' },
                     ]}
                   >
-                    {route.name === 'PlayListScreen' ? 'Playlist' : route.name}
+                    {route.name === 'PlayListScreen' ? t('BottomTab.Playlist') :
+                      route.name === 'Home' ? t('BottomTab.Home') :
+                        route.name === 'Profile' ? t('BottomTab.Profile') :
+                          route.name === 'Library' ? t('BottomTab.Library') :
+                            route.name}
                   </Text>
                 ) : (
                   <Text
@@ -185,7 +191,11 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({
                       { color: INACTIVE_COLOR },
                     ]}
                   >
-                    {route.name === 'PlayListScreen' ? 'Playlist' : route.name}
+                    {route.name === 'PlayListScreen' ? t('BottomTab.Playlist') :
+                      route.name === 'Home' ? t('BottomTab.Home') :
+                        route.name === 'Profile' ? t('BottomTab.Profile') :
+                          route.name === 'Library' ? t('BottomTab.Library') :
+                            route.name}
                   </Text>
                 )
               )}

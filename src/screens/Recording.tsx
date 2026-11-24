@@ -3188,7 +3188,7 @@ const SmoothCountdown = React.memo(({ count }: { count: number | string }) => {
 const Recording = () => {
   const navigation = useNavigation<any>();
   const color = useAppColors();
-  const { t } = useTranslation('ar');
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const route = useRoute<any>();
   const { data } = route?.params ?? {};
@@ -3326,6 +3326,9 @@ const Recording = () => {
   // Always holds the latest targetDurationMs so the interval callback never
   // captures a stale value from its closure.
   const targetDurationMsRef = useRef<number>(0);
+  const instrumentalDurationMsRef = useRef<number>(initialDurationMs);
+  const isStoppingRef = useRef(false);
+  const stopRecordingRef = useRef<(() => Promise<void>) | null>(null);
 
   // Keep ref in sync every render so setInterval always reads the current value.
   targetDurationMsRef.current = targetDurationMs;
@@ -3388,6 +3391,7 @@ const Recording = () => {
       hasStartedRef.current = false;
       instrumentalStartedAtRef.current = 0;
       instrumentalOffsetMsRef.current = 0;
+      isStoppingRef.current = false;
     }, [data, navigation, route])
   )
   useFocusEffect(
@@ -3420,7 +3424,7 @@ const Recording = () => {
         pauseStartTimeRef.current = 0;
         isPlayingRef.current = false;
         hasStartedRef.current = false;
-        setRecordingName(`Take 1 – ${songTitle}`);
+        setRecordingName(`${songTitle}`);
       }
 
       // Cleanup on blur: only stop things when recording is NOT active.
@@ -3468,6 +3472,7 @@ const Recording = () => {
       const dur = Number(event.duration) || 0;
 
       if (dur > 0) {
+        instrumentalDurationMsRef.current = dur;
         setInstrumentalDurationMs(prev => (prev !== dur ? dur : prev));
       }
 
@@ -3479,17 +3484,30 @@ const Recording = () => {
         }
       }
 
-      if (dur > 0 && pos >= dur - 100) {
+      if (dur > 0 && pos >= dur - 200) {
         isPlayingRef.current = false;
         hasStartedRef.current = false;
+        if (isRecordingRef.current && !isStoppingRef.current) {
+          stopRecordingRef.current?.();
+        }
+      }
+    };
+
+    const playbackEndListener = () => {
+      isPlayingRef.current = false;
+      hasStartedRef.current = false;
+      if (isRecordingRef.current && !isStoppingRef.current) {
+        stopRecordingRef.current?.();
       }
     };
 
     Sound.addPlayBackListener(playbackListener);
+    Sound.addPlaybackEndListener(playbackEndListener);
     playbackListenerRef.current = true;
 
     return () => {
       Sound.removePlayBackListener();
+      Sound.removePlaybackEndListener();
       playbackListenerRef.current = false;
       // Only stop the player on true unmount, not on blur/focus cycles.
       if (isPlayingRef.current || hasStartedRef.current) {
@@ -3531,7 +3549,7 @@ const Recording = () => {
     prepareLyrics(data);
     const newDur = parseDurationToMs(data?.duration || 0);
     setInstrumentalDurationMs(newDur);
-    setRecordingName(`Take 1 – ${data?.title || 'Freestyle Recording'}`);
+    setRecordingName(`${data?.title || 'Freestyle Recording'}`);
   }, [data, navigation]);
   const prepareLyrics = async (song: any) => {
     try {
@@ -3847,7 +3865,6 @@ const Recording = () => {
     preloadedRef.current = false;
     if (!instrumentalUrl) return;
     try {
-      setInstrumentalLoading(true);
       try { await Sound.stopPlayer(); } catch (_) { }
       await Sound.setVolume(0);
       await Sound.startPlayer(instrumentalUrl); // buffering happens here, during countdown
@@ -3857,8 +3874,6 @@ const Recording = () => {
       preloadedRef.current = true;
     } catch (e) {
       console.log('preload error:', e);
-    } finally {
-      setInstrumentalLoading(false);
     }
   };
 
@@ -3892,6 +3907,7 @@ const Recording = () => {
       hasStartedRef.current = false;
       instrumentalStartedAtRef.current = 0;
       instrumentalOffsetMsRef.current = 0;
+      isStoppingRef.current = false;
 
       // Start instrumental player if available
       // if (instrumentalUrl) {
@@ -3916,18 +3932,30 @@ const Recording = () => {
       // }
 
       if (instrumentalUrl) {
-        await preloadPromiseRef.current;          // already done in most cases
+        setInstrumentalLoading(true);
         try {
-          if (preloadedRef.current) {
-            await Sound.resumePlayer();           // instant
-          } else {
-            await Sound.startPlayer(instrumentalUrl); // fallback
+          await preloadPromiseRef.current;          // already done in most cases
+          try {
+            if (preloadedRef.current) {
+              await Sound.resumePlayer();           // instant
+            } else {
+              await Sound.startPlayer(instrumentalUrl); // fallback
+            }
+            instrumentalStartedAtRef.current = Date.now();
+            isPlayingRef.current = true;
+            hasStartedRef.current = true;
+          } catch (audioErr) {
+            console.log('Error starting instrumental:', audioErr);
+            dispatch(
+              showToast({
+                visible: true,
+                message: t('Failed to load instrumental music') || 'فشل تحميل الموسيقى',
+                type: 'error',
+              }),
+            );
           }
-          instrumentalStartedAtRef.current = Date.now();
-          isPlayingRef.current = true;
-          hasStartedRef.current = true;
-        } catch (audioErr) {
-          // keep your existing toast here
+        } finally {
+          setInstrumentalLoading(false);
         }
       }
       await Sound.startRecorder();
@@ -3969,6 +3997,14 @@ const Recording = () => {
         if (targetDurationMsRef.current > 0) {
           setRecPercentage(Math.min(100, Math.floor((elapsedMs / targetDurationMsRef.current) * 100)));
         }
+
+        const effectiveDur = instrumentalDurationMsRef.current > 0
+          ? instrumentalDurationMsRef.current
+          : (initialDurationMs > 0 ? initialDurationMs : 0);
+
+        if (instrumentalUrl && effectiveDur > 0 && elapsedMs >= effectiveDur && isRecordingRef.current && !isStoppingRef.current) {
+          stopRecordingRef.current?.();
+        }
       }, 100);
     } catch (e) {
       console.log('startRecording error:', e);
@@ -3986,6 +4022,8 @@ const Recording = () => {
 
   // ── Stop Recording ─────────────────────────────────────────────────────────
   const stopRecording = async () => {
+    if (isStoppingRef.current) return;
+    isStoppingRef.current = true;
     try {
       if (recordTimerRef.current) {
         clearInterval(recordTimerRef.current);
@@ -4024,8 +4062,12 @@ const Recording = () => {
       isRecordingRef.current = false;
       setIsPaused(false);
       isPausedRef.current = false;
+    } finally {
+      isStoppingRef.current = false;
     }
   };
+
+  stopRecordingRef.current = stopRecording;
 
   const cancelCountdown = async () => {
     if (countdownTimerRef.current) {
@@ -4048,6 +4090,7 @@ const Recording = () => {
   const startRecordingRef = useRef(startRecording);
   useEffect(() => {
     startRecordingRef.current = startRecording;
+    stopRecordingRef.current = stopRecording;
   });
 
   const startCountdown = useCallback(() => {
@@ -4155,10 +4198,11 @@ const Recording = () => {
 
   const uploadRecording = async () => {
     if (!path || isUploading) return;
+    if (isUploading) return;
     if (!title.trim()) { setErrorMessage('Please enter a song title'); return; }
     if (!albumName.trim()) { setErrorMessage('Please enter an album name'); return; }
-    if (!albumPicture?.uri) { setErrorMessage('Please select an album picture'); return; }
-
+    // if (!albumPicture?.uri) { setErrorMessage('Please select an album picture'); return; }
+    console.log(albumPicture?.uri)
     try {
       setIsUploading(true);
       const formData = new FormData();
@@ -4184,12 +4228,17 @@ const Recording = () => {
       } else {
         formData.append('mix_audio', 'false');
       }
+      if (
+        !albumPicture?.uri == undefined
+      ) {
+        formData.append('album_picture', {
+          uri: Platform.OS === 'android' ? albumPicture.uri : albumPicture.uri.replace('file://', ''),
+          type: albumPicture.type || 'image/jpeg',
+          name: albumPicture.name || 'album_picture.jpg',
+        } as any);
+      }
 
-      formData.append('album_picture', {
-        uri: Platform.OS === 'android' ? albumPicture.uri : albumPicture.uri.replace('file://', ''),
-        type: albumPicture.type || 'image/jpeg',
-        name: albumPicture.name || 'album_picture.jpg',
-      } as any);
+
 
       const response: any = await ApiService.post(apiUrls.uploadrecording, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -4245,7 +4294,7 @@ const Recording = () => {
             setRecordTime('00:00');
             setPlaybackPositionMs(0);
             setSaved(false);
-            setRecordingName(`Take 1 – ${songTitle}`);
+            setRecordingName(`${songTitle}`);
           },
         },
       ],
@@ -4628,7 +4677,7 @@ const Recording = () => {
                   <>
                     <AppImage source={Images.mic} height={25} width={20}
                       tintColor="#FFFFFF" resizeMode='cover' />
-                    <Text style={S.finishButtonText}>Start Singing</Text>
+                    <Text style={S.finishButtonText}>{t('karaoke.startSinging')}</Text>
                   </>
                 )}
               </LinearGradient>
@@ -4676,8 +4725,8 @@ const Recording = () => {
             </View>
 
             {/* Title & Subtitle */}
-            <Text style={R.reviewTitle}>Recording stopped</Text>
-            <Text style={R.reviewSubtitle}>You recorded part of this song</Text>
+            <Text style={R.reviewTitle}>{t('Recording.Recordingstopped')}</Text>
+            <Text style={R.reviewSubtitle}>{t('Recording.Yourecordedofthissong')}</Text>
 
             {/* Compact Song Card */}
             <View style={R.songCardWrap}>
@@ -4739,7 +4788,7 @@ const Recording = () => {
             </View>
 
             {/* Recording Name Input */}
-            <Text style={R.inputLabel}>Recording name</Text>
+            <Text style={R.inputLabel}>{t('Recording.Recordingname')}</Text>
             <View style={R.inputBox}>
               <TextInput
                 value={recordingName}
@@ -4757,7 +4806,7 @@ const Recording = () => {
                   return;
                 }
 
-                setTitle(recordingName);
+                // setTitle(recordingName);
                 setSaveModalVisible(true);
               }}
               activeOpacity={0.85}
@@ -4779,19 +4828,31 @@ const Recording = () => {
                   tintColor="#FFFFFF"
                 />
                 <Text style={R.saveRecordingText}>
-                  {saved ? 'Saved!' : 'Save recording'}
+                  {saved ? t('Recording.Saved') : t('Recording.Saverecording')}
                 </Text>
               </LinearGradient>
             </TouchableOpacity>
 
             {/* 2. Sing Again Button (Dark outline) */}
             <TouchableOpacity
-              onPress={startRecording}
+              onPress={() => {
+                if (previewPlaying) {
+                  Sound.stopPlayer().catch(() => { });
+                  setPreviewPlaying(false);
+                }
+                setPath('');
+                setRecPercentage(0);
+                setRecordTime('00:00');
+                setPlaybackPositionMs(0);
+                setActiveLyricIndex(0);
+                setSaved(false);
+                setRecordingName(`${songTitle}`);
+              }}
               activeOpacity={0.85}
               style={R.singAgainBtn}
             >
               <Text style={R.singAgainIcon}>↺</Text>
-              <Text style={R.singAgainText}>Sing again</Text>
+              <Text style={R.singAgainText}>{t('karaoke.result.singAgain')}</Text>
             </TouchableOpacity>
 
             {/* 3. Discard Recording (Red text) */}
@@ -4820,7 +4881,7 @@ const Recording = () => {
               style={R.backToLibraryBtn}
             >
               <Text style={R.backToLibraryIcon}>‹</Text>
-              <Text style={R.backToLibraryText}> View all Recording</Text>
+              <Text style={R.backToLibraryText}> {t('Recording.ViewallRecording')}</Text>
             </TouchableOpacity>
           </ScrollView>
 
@@ -4841,7 +4902,7 @@ const Recording = () => {
             <TouchableOpacity onPress={handleBack} style={S.headerIconBtn}>
               <AppImage source={Images.leftarrow} width={8} height={16} tintColor="#FFFFFF" />
             </TouchableOpacity>
-            <Text style={S.headerTitle}>{t('Studio Recording') || 'Studio Recording'}</Text>
+            <Text style={S.headerTitle}>{t('Recording.StudioRecording')}</Text>
             <View style={{ width: 40 }} />
           </View>
 
@@ -4860,15 +4921,14 @@ const Recording = () => {
                     </View>
                   </LinearGradient>
                 </View>
-                <Text style={S.noDataTitle}>{t('Ready to Sing?') || 'Ready to Sing?'}</Text>
+                <Text style={S.noDataTitle}>{t('Recording.ReadytoSing')}</Text>
                 <Text style={S.noDataSubtitle}>
-                  {t('Choose a track from your library or start a freestyle vocal recording right now!') ||
-                    'Choose a track from your library or start a freestyle vocal recording right now!'}
+                  {t('Recording.Chooseatrackfromyourlibraryorstartanow')}
                 </Text>
                 <TouchableOpacity onPress={() => navigation.navigate('Library')} style={S.browseBtn} activeOpacity={0.85}>
                   <LinearGradient colors={['#5002AE', '#E80360']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.browseBtnGradient}>
                     <Text style={{ fontSize: 18 }}>🎵</Text>
-                    <Text style={S.browseBtnText}>{t('Browse Library') || 'Browse Library'}</Text>
+                    <Text style={S.browseBtnText}>{t('Recording.BrowseLibrary')}</Text>
                   </LinearGradient>
                 </TouchableOpacity>
               </View>
@@ -4876,9 +4936,9 @@ const Recording = () => {
 
             <View style={S.featureRow}>
               {[
-                { icon: Images.mics, title: 'Freestyle Vocals', desc: 'Record clean vocals anytime' },
-                { icon: Images.bstar, title: 'Word-Sync Lyrics', desc: 'Real-time karaoke highlights' },
-                { icon: Logo.share, title: 'Save & Share & Record', desc: 'Export and share your songs' },
+                { icon: Images.mics, title: t('Recording.FreestyleVocals'), desc: t('Recording.Recordcleanvocalsanytime') },
+                { icon: Images.bstar, title: t('Recording.WordSyncLyrics'), desc: t('Recording.Realtimekaraokehighlights') },
+                { icon: Logo.share, title: t('Recording.SaveShareRecord'), desc: t('Recording.Exportandshareyoursongs') },
               ].map(f => (
                 <View key={f.title} style={S.featureCard}>
                   <AppImage source={f.icon} height={24} width={24} tintColor={color.darkthemetext} style={{ marginBottom: 6 }} resizeMode="contain" />
@@ -5001,8 +5061,8 @@ const Recording = () => {
                   <Text style={{ fontSize: 18 }}>🎵</Text>
                 </View>
                 <View>
-                  <Text style={M.headerTitle}>{t('Save Recording') || 'Save Recording'}</Text>
-                  <Text style={M.headerSubtitle}>{t('Add song details before saving') || 'Add song details before saving'}</Text>
+                  <Text style={M.headerTitle}>{t('Recording.Saverecording') || 'Save Recording'}</Text>
+                  <Text style={M.headerSubtitle}>{t('Recording.Addsongdetailsbeforesaving') || 'Add song details before saving'}</Text>
                 </View>
               </View>
               <TouchableOpacity onPress={() => setSaveModalVisible(false)} style={M.closeButton}>
@@ -5012,13 +5072,13 @@ const Recording = () => {
 
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={M.sheetScrollContent}>
               {/* Album Picture */}
-              <Text style={M.fieldLabel}>{t('Album Picture') || 'Album Picture'} *</Text>
+              <Text style={M.fieldLabel}>{t('Recording.AlbumPicture') || 'Album Picture'}</Text>
               <TouchableOpacity onPress={handleSelectImageSource} style={M.imageTouchArea} activeOpacity={0.8}>
                 {albumPicture?.uri ? (
                   <View style={M.imagePreviewContainer}>
                     <Image source={{ uri: albumPicture.uri }} style={M.imagePreview} />
                     <View style={M.changePhotoOverlay}>
-                      <Text style={{ color: '#FC6027', fontSize: 10, fontWeight: '700' }}>{t('Change Photo') || 'Change Photo'} ✎</Text>
+                      <Text style={{ color: '#FC6027', fontSize: 10, fontWeight: '700' }}>{t('Recording.ChangePhoto') || 'Change Photo'} ✎</Text>
                     </View>
                   </View>
                 ) : (
@@ -5026,31 +5086,31 @@ const Recording = () => {
                     <View style={M.uploadIconCircle}>
                       <AppImage source={Images.import} width={22} height={22} tintColor="#FC6027" />
                     </View>
-                    <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>{t('Upload Album Picture') || 'Upload Album Picture'}</Text>
-                    <Text style={{ color: '#858178', fontSize: 10 }}>{t('Tap to choose from Gallery or Camera') || 'Tap to choose from Gallery or Camera'}</Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>{t('Recording.UploadAlbumPicture') || 'Upload Album Picture'}</Text>
+                    <Text style={{ color: '#858178', fontSize: 10 }}>{t('Recording.TaptochoosefromGalleryorCamera') || 'Tap to choose from Gallery or Camera'}</Text>
                   </View>
                 )}
               </TouchableOpacity>
 
               {/* Song Title */}
-              <Text style={[M.fieldLabel, { marginTop: 14 }]}>{t('Song Title') || 'Song Title'} *</Text>
+              <Text style={[M.fieldLabel, { marginTop: 14 }]}>{t('Recording.SongTitle') || 'Song Title'} *</Text>
               <View style={M.inputBox}>
                 <TextInput
                   value={title}
                   onChangeText={setTitle}
-                  placeholder={t('Enter title') || 'Enter title'}
+                  placeholder={t('Recording.Entertitle') || 'Enter title'}
                   placeholderTextColor="#6E6B7B"
                   style={M.textInput}
                 />
               </View>
 
               {/* Album Name */}
-              <Text style={[M.fieldLabel, { marginTop: 14 }]}>{t('Album Name') || 'Album Name'} *</Text>
+              <Text style={[M.fieldLabel, { marginTop: 14 }]}>{t('Recording.AlbumName') || 'Album Name'} *</Text>
               <View style={M.inputBox}>
                 <TextInput
                   value={albumName}
                   onChangeText={setAlbumName}
-                  placeholder={t('Enter album name') || 'Enter album name'}
+                  placeholder={t('Recording.Enteralbumname') || 'Enter album name'}
                   placeholderTextColor="#6E6B7B"
                   style={M.textInput}
                 />
@@ -5062,7 +5122,7 @@ const Recording = () => {
                 {(['private', 'public'] as const).map(v => (
                   <TouchableOpacity key={v} onPress={() => setStatus(v)} style={[M.statusPill, status === v && M.statusPillActive]}>
                     <Text style={[M.statusPillText, status === v && M.statusPillTextActive]}>
-                      {v === 'private' ? `🔒 ${t('Private') || 'Private'}` : `🌍 ${t('Public') || 'Public'}`}
+                      {v === 'private' ? `🔒 ${t('Recording.Private') || 'Private'}` : `🌍 ${t('Recording.Public') || 'Public'}`}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -5100,7 +5160,7 @@ const Recording = () => {
                     <>
                       <AppImage source={saved ? Logo.filltick : Images.import} height={20} width={20} tintColor="#FFFFFF" />
                       <Text style={M.uploadButtonText}>
-                        {saved ? t('Update & Save Again') || 'Update & Save Again' : t('Confirm & Upload Recording') || 'Confirm & Upload Recording'}
+                        {saved ? t('Recording.UpdateSaveAgain') || 'Update & Save Again' : t('Recording.ConfirmUploadRecording') || 'Confirm & Upload Recording'}
                       </Text>
                     </>
                   )}

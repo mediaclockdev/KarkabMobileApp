@@ -3127,6 +3127,27 @@ const AudioRec = () => {
     try {
       setCurrentPosition(0);
 
+      // 🎙️ Recording screen: use adjacentrecording API
+      if (isRecordingScreen) {
+        const currentId = songdetailRef.current?.id || playsong?.id;
+        if (currentId) {
+          const response = await ApiService.get(apiUrls.adjacentrecording(currentId));
+          const data = (response as any)?.data;
+          console.log('adjacentrecording API response (next):', JSON.stringify(data));
+          const nextRec = data?.nextRecording || data?.nextSong || data?.next_recording || data?.next;
+          if (data?.success && nextRec?.id) {
+            navigation.setParams({ id: nextRec.id } as any);
+            setSongDetail(nextRec);
+            prepareLyrics(nextRec);
+            setCurrentPosition(0);
+            setActiveLyricIndex(0);
+            await playSongItem(nextRec);
+            return;
+          }
+        }
+        return;
+      }
+
       // 🔀 1. If Shuffle is enabled: pick random from queue or fetch random song
       if (isShuffleRef.current) {
         const q = playlistQueueRef.current;
@@ -3189,6 +3210,28 @@ const AudioRec = () => {
       await TrackPlayer.seekTo(0);
       return;
     }
+
+    // 🎙️ Recording screen: use adjacentrecording API
+    if (isRecordingScreen) {
+      const currentId = songdetailRef.current?.id || playsong?.id;
+      if (currentId) {
+        const response = await ApiService.get(apiUrls.adjacentrecording(currentId));
+        const data = (response as any)?.data;
+        console.log('adjacentrecording API response (prev):', JSON.stringify(data));
+        const prevRec = data?.previousRecording || data?.previousSong || data?.previous_recording || data?.previous;
+        if (data?.success && prevRec?.id) {
+          navigation.setParams({ id: prevRec.id } as any);
+          setSongDetail(prevRec);
+          prepareLyrics(prevRec);
+          setCurrentPosition(0);
+          setActiveLyricIndex(0);
+          await playSongItem(prevRec);
+          return;
+        }
+      }
+      return;
+    }
+
     await skipToPreviousTrack(dispatch);
   };
 

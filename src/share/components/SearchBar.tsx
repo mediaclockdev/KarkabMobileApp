@@ -90,7 +90,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
 const styles = StyleSheet.create({
   searchContainer: {
     width: '100%',
-    height: 55,
+    height: 50,
     borderRadius: 16,
     borderWidth: 0.5,
     flexDirection: 'row',
