@@ -54,7 +54,7 @@ export default function RecordingList() {
     const [searchText, setSearchText] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
     const recordingRefresh = useAppSelector(
         state => state.auth.recordingRefresh
     );
@@ -126,7 +126,6 @@ export default function RecordingList() {
             let cancelled = false;
 
             setSearchText('');
-            setSortOrder('desc');
             fetchRecordings(() => cancelled);
 
             return () => {
@@ -134,21 +133,6 @@ export default function RecordingList() {
             };
         }, [fetchRecordings, recordingRefresh])
     );
-
-    const parseTimestamp = (value: any): number => {
-        if (!value) {
-            return 0;
-        }
-        if (typeof value === 'number') {
-            return Number.isFinite(value) ? value : 0;
-        }
-        const raw = String(value).trim();
-        const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(raw)
-            ? raw.replace(' ', 'T')
-            : raw;
-        const time = new Date(normalized).getTime();
-        return Number.isNaN(time) ? 0 : time;
-    };
 
     /**
      * -----------------------------------------
@@ -188,22 +172,14 @@ export default function RecordingList() {
             );
         })
         .sort((a: any, b: any) => {
-            const dateA = parseTimestamp(a?.updated_at || a?.created_at);
-            const dateB = parseTimestamp(b?.updated_at || b?.created_at);
-
-            if (dateA === dateB) {
-                const idA = Number(a?.id) || 0;
-                const idB = Number(b?.id) || 0;
-                return sortOrder === 'asc' ? idA - idB : idB - idA;
-            }
+            const dateA = new Date(a?.updated_at || 0).getTime();
+            const dateB = new Date(b?.updated_at || 0).getTime();
 
             return sortOrder === 'asc'
                 ? dateA - dateB
                 : dateB - dateA;
         });
-    useFocusEffect(useCallback(() => {
-        fetchRecordings()
-    }, []))
+
 
     return (
         <SafeAreaView
