@@ -10,7 +10,7 @@ import {
 import AppText from './AppText';
 import { useAppColors } from '../constants/color';
 import { Inter } from '../constants/fonts';
-
+import { useTranslation } from 'react-i18next';
 interface Props {
     visible: boolean;
     message: string;
@@ -27,6 +27,7 @@ const CustomToast = ({
     onHide,
 }: Props) => {
     const color = useAppColors();
+    const { t } = useTranslation();
 
     const translateY = useRef(new Animated.Value(100)).current;
     const opacity = useRef(new Animated.Value(0)).current;
@@ -95,22 +96,22 @@ const CustomToast = ({
 
     const toastConfig = {
         success: {
-            title: 'Success',
+            title: t('auth.signup.successTitle'),
             icon: '✓',
             accent: color.mgyellow,
         },
         error: {
-            title: 'Error',
+            title: t('common.error'),
             icon: '✕',
             accent: '#E53935',
         },
         warning: {
-            title: 'Warning',
+            title: t('common.Warning'),
             icon: '⚠',
             accent: '#F59E0B',
         },
         info: {
-            title: 'Info',
+            title: t('common.Info'),
             icon: 'ⓘ',
             accent: color.mgred,
         },

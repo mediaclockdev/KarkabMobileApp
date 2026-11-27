@@ -410,9 +410,11 @@ const styles = StyleSheet.create({
   },
 
   menu: {
-    marginLeft: 0,
+    marginLeft: 5,
     justifyContent: 'center',
     alignItems: 'center',
+    marginRight: 5,
+    width: 8
   },
 
   dot: {

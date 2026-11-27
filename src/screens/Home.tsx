@@ -45,9 +45,7 @@ import { fontScale, ms } from '../share/constants/scale';
 import TagLIst from '../share/components/TagLIst';
 
 const { width } = Dimensions.get('window');
-
-
-
+const { t } = useTranslation();
 
 const Home = () => {
   const navigation = useNavigation<any>();
@@ -393,7 +391,7 @@ const Home = () => {
           {
             artistmixsongdata.length > 0 ? (
               <>
-                <View style={[styles.titles, { marginTop: 20, marginBottom: 20 }]}>
+                <View style={[styles.titles, { marginTop: 20, marginBottom: 5 }]}>
                   <AppText
                     color={color.darkthemetext}
                     fontSize={18}
@@ -802,6 +800,7 @@ const Home = () => {
           >
             {(['Latest', 'Popular', 'A-Z'] as const).map((item) => {
               const isSelected = selectedFilter === item;
+              const label = t(`Home.${item}`);
               return (
                 <TouchableOpacity
                   key={item}
@@ -840,7 +839,7 @@ const Home = () => {
                           fontWeight="500"
                           fontFamily={Inter.medium}
                         >
-                          {item}
+                          {label}
                         </AppText>
                       </View>
                     </LinearGradient>
@@ -859,7 +858,7 @@ const Home = () => {
                         fontWeight="500"
                         fontFamily={Inter.medium}
                       >
-                        {item}
+                        {label}
                       </AppText>
                     </View>
                   )}
@@ -1182,7 +1181,7 @@ const MoodCard = ({ item, onpress }: any) => (
         <Text
           numberOfLines={1}
           style={styles.moodSubtitle}>
-          {item.songsCount} Songs
+          {item.songsCount} {t('Home.Songs')}
         </Text>
       </View>
       <AppImage

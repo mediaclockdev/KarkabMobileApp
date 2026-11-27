@@ -18,7 +18,7 @@ import { ensureFcmToken } from "../../services/fcmToken";
 export default function GoogleButton() {
   const dispatch = useAppDispatch();
   const [loading, setLoading] = useState(false);
-  const { t } = useTranslation("ar");
+  const { t } = useTranslation();
   useEffect(() => {
     GoogleSignin.configure({
       webClientId:
@@ -164,7 +164,7 @@ export default function GoogleButton() {
               fontSize={14}
               fontFamily={Inter.medium}
             >
-              {t("Continue with Google")}
+              {t("auth.login.ContinuewithGoogle")}
             </AppText>
           </>
         )}

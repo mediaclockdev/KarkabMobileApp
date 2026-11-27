@@ -3033,7 +3033,12 @@ import AppImage from '../share/components/AppImage';
 import { Banner, BottomIcons, Images, Logo } from '../share/constants/media';
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
-import Sound from 'react-native-nitro-sound';
+import Sound, {
+  AudioEncoderAndroidType,
+  AudioSet,
+  AudioSourceAndroidType,
+  AVEncoderAudioQualityIOSType,
+} from 'react-native-nitro-sound';
 import { requestMicPermission } from '../share/utils/requestMicPermission';
 import { useTranslation } from 'react-i18next';
 import apiUrls, { BASE_URL } from '../services/apiUrls';
@@ -3185,13 +3190,17 @@ const SmoothCountdown = React.memo(({ count }: { count: number | string }) => {
 // ─────────────────────────────────────────────────────────────────────────────
 //  MAIN RECORDING SCREEN
 // ─────────────────────────────────────────────────────────────────────────────
-const Recording = () => {
+type RecordingProps = {
+  data?: any;
+};
+
+const Recording = ({ data: propData }: RecordingProps = {}) => {
   const navigation = useNavigation<any>();
   const color = useAppColors();
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const route = useRoute<any>();
-  const { data } = route?.params ?? {};
+  const data = propData ?? route?.params?.data;
 
   // Headphone state
   const { result: headphonesConnected } = useIsHeadphonesConnected();
@@ -3225,6 +3234,7 @@ const Recording = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [lyricFontSize, setLyricFontSize] = useState(0); // offset: -4 to +8
   const [autoScroll, setAutoScroll] = useState(true);
+  const [noiseCancelEnabled, setNoiseCancelEnabled] = useState(true);
   const lyricsListRef = useRef<FlatList<LyricLine>>(null);
   // Recording name for review screen
   const [recordingName, setRecordingName] = useState('');
@@ -3303,7 +3313,6 @@ const Recording = () => {
   const [instrumentalDurationMs, setInstrumentalDurationMs] = useState(initialDurationMs);
   const [instrumentalLoading, setInstrumentalLoading] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
-
   const lastLyricEndMs = lyricsLines.length > 0 ? lyricsLines[lyricsLines.length - 1].end : 0;
   const targetDurationMs = initialDurationMs > 0
     ? initialDurationMs
@@ -3329,6 +3338,8 @@ const Recording = () => {
   const instrumentalDurationMsRef = useRef<number>(initialDurationMs);
   const isStoppingRef = useRef(false);
   const stopRecordingRef = useRef<(() => Promise<void>) | null>(null);
+  const preloadPromiseRef = useRef<Promise<void> | null>(null);
+  const preloadedRef = useRef(false);
 
   // Keep ref in sync every render so setInterval always reads the current value.
   targetDurationMsRef.current = targetDurationMs;
@@ -3349,106 +3360,61 @@ const Recording = () => {
 
 
 
-  // ── Cleanups — ONLY on true unmount (component removed from stack) ─────────
-  useFocusEffect(
-    useCallback(() => {
-      return () => {
-        // This runs only when the screen is unmounted (removed from navigation stack),
-        // NOT on every blur/focus. That prevents the interval from being killed
-        // just because the user briefly navigated to another screen.
-        Sound.removeRecordBackListener();
-        Sound.stopRecorder().catch(() => { });
-        Sound.stopPlayer().catch(() => { });
-        if (countdownTimerRef.current) {
-          clearInterval(countdownTimerRef.current);
-          countdownTimerRef.current = null;
-        }
-        if (recordTimerRef.current) {
-          clearInterval(recordTimerRef.current);
-          recordTimerRef.current = null;
-        }
-        clearInterval(countdownTimerRef?.current);
-        //   countdownTimerRef?.current = null;
-        clearInterval(recordTimerRef?.current);
-        //  recordTimerRef?.current = null;
+  // ── Reset / Refresh Session ────────────────────────────────────────────────
+  const resetRecordingSession = useCallback(() => {
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+    }
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
 
-      };
-    }, [route, navigation])
-  )
+    Sound.removeRecordBackListener();
+    Sound.stopRecorder().catch(() => { });
+    Sound.stopPlayer().catch(() => { });
 
+    isStoppingRef.current = false;
+    isRecordingRef.current = false;
+    isPausedRef.current = false;
+    pauseStartTimeRef.current = 0;
+    isPlayingRef.current = false;
+    hasStartedRef.current = false;
+    instrumentalStartedAtRef.current = 0;
+    instrumentalOffsetMsRef.current = 0;
+    recordStartTimeRef.current = 0;
+    pauseLoadingRef.current = false;
+    preloadedRef.current = false;
+    preloadPromiseRef.current = null;
+
+    const freshDurationMs = parseDurationToMs(data?.duration || 0);
+    instrumentalDurationMsRef.current = freshDurationMs;
+    setInstrumentalDurationMs(freshDurationMs);
+
+    setCountdown(null);
+    setInstrumentalLoading(false);
+    setRecording(false);
+    setIsPaused(false);
+    setIsPauseLoading(false);
+    setPreviewPlaying(false);
+    setSaved(false);
+    setPath('');
+    setRecPercentage(0);
+    setRecordTime('00:00');
+    setPlaybackPositionMs(0);
+    setActiveLyricIndex(0);
+    setSaveModalVisible(false);
+    setErrorMessage(null);
+    setRecordingName(`${data?.title || 'Freestyle Recording'}`);
+  }, [data]);
+
+  // Refresh session when coming to this screen & clean up when leaving
   useFocusEffect(
     useCallback(() => {
-      setSaved(false);
-      setPath('');
-      setRecPercentage(0);
-      setRecordTime('00:00');
-      setPlaybackPositionMs(0);
-      setActiveLyricIndex(0);
-      setIsPaused(false);
-      isPausedRef.current = false;
-      pauseStartTimeRef.current = 0;
-      isPlayingRef.current = false;
-      hasStartedRef.current = false;
-      instrumentalStartedAtRef.current = 0;
-      instrumentalOffsetMsRef.current = 0;
-      isStoppingRef.current = false;
-    }, [data, navigation, route])
-  )
-  useFocusEffect(
-    useCallback(() => {
+      resetRecordingSession();
       dispatch(setHideMiniPlayer(true));
-      return () => {
-        dispatch(setHideMiniPlayer(false));
-      };
-    }, [dispatch])
-  );
 
-
-  // ── On first focus only: reset state for a fresh session ──────────────────
-  // We use a ref-flag so this only fires ONCE per mount, not on every re-focus.
-  // Re-focusing mid-recording (e.g. returning from a permission dialog) no
-  // longer wipes out the running timer.
-  const hasInitialisedRef = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (!hasInitialisedRef.current) {
-        hasInitialisedRef.current = true;
-        setSaved(false);
-        setPath('');
-        setRecPercentage(0);
-        setRecordTime('00:00');
-        setPlaybackPositionMs(0);
-        setActiveLyricIndex(0);
-        setIsPaused(false);
-        isPausedRef.current = false;
-        pauseStartTimeRef.current = 0;
-        isPlayingRef.current = false;
-        hasStartedRef.current = false;
-        setRecordingName(`${songTitle}`);
-      }
-
-      // Cleanup on blur: only stop things when recording is NOT active.
-      // If recording is active, we let it continue (the unmount effect handles final cleanup).
-      return () => {
-        if (!isRecordingRef.current) {
-          Sound.removeRecordBackListener();
-          Sound.stopRecorder().catch(() => { });
-          if (countdownTimerRef.current) {
-            clearInterval(countdownTimerRef.current);
-            countdownTimerRef.current = null;
-          }
-          if (recordTimerRef.current) {
-            clearInterval(recordTimerRef.current);
-            recordTimerRef.current = null;
-          }
-        }
-      };
-    }, [data, songTitle]),
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      dispatch(setHideMiniPlayer(true));
       const stopPreviousSong = async () => {
         try {
           await TrackPlayer.stop();
@@ -3456,10 +3422,12 @@ const Recording = () => {
         } catch (_) { }
       };
       stopPreviousSong();
+
       return () => {
+        resetRecordingSession();
         dispatch(setHideMiniPlayer(false));
       };
-    }, [dispatch]),
+    }, [dispatch, resetRecordingSession]),
   );
 
   // Sound Playback Listener — registered once per mount, NOT cleared on blur.
@@ -3496,6 +3464,7 @@ const Recording = () => {
     const playbackEndListener = () => {
       isPlayingRef.current = false;
       hasStartedRef.current = false;
+      setPreviewPlaying(false);
       if (isRecordingRef.current && !isStoppingRef.current) {
         stopRecordingRef.current?.();
       }
@@ -3532,25 +3501,11 @@ const Recording = () => {
 
     return () => clearTimeout(timer);
   }, [activeLyricIndex, autoScroll, lyricsLines.length]);
-  useFocusEffect(
-    useCallback(() => {
-      dispatch(setHideMiniPlayer(true));
-      const onBackPress = () => {
-        handleBack();
-        return true;
-      };
-      const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-      return () => sub.remove();
-    }, [navigation, recording]),
-  );
-
-  // ── Lyrics & Data Sync ───────────────────────────────────────────────────
+  // ── Lyrics & Data Sync (runs whenever data comes from props or route) ────
   useEffect(() => {
+    resetRecordingSession();
     prepareLyrics(data);
-    const newDur = parseDurationToMs(data?.duration || 0);
-    setInstrumentalDurationMs(newDur);
-    setRecordingName(`${data?.title || 'Freestyle Recording'}`);
-  }, [data, navigation]);
+  }, [data, resetRecordingSession]);
   const prepareLyrics = async (song: any) => {
     try {
       const timestamps: LyricTimestamp[] = Array.isArray(
@@ -3858,9 +3813,6 @@ const Recording = () => {
 
 
   // adding for preloading instrumental to avoid delay when starting recording
-  const preloadPromiseRef = useRef<Promise<void> | null>(null);
-  const preloadedRef = useRef(false);
-
   const preloadInstrumental = async () => {
     preloadedRef.current = false;
     if (!instrumentalUrl) return;
@@ -3893,7 +3845,6 @@ const Recording = () => {
         clearInterval(recordTimerRef.current);
         recordTimerRef.current = null;
       }
-
       setSaved(false);
       setPath('');
       setRecPercentage(0);
@@ -3958,7 +3909,20 @@ const Recording = () => {
           setInstrumentalLoading(false);
         }
       }
-      await Sound.startRecorder();
+      const audioSet: AudioSet | undefined = noiseCancelEnabled
+        ? {
+          AudioSourceAndroid: AudioSourceAndroidType.VOICE_COMMUNICATION,
+          AudioEncoderAndroid: AudioEncoderAndroidType.AAC,
+          AudioSamplingRate: 44100,
+          AudioChannels: 1,
+          AVModeIOS: 'voiceChat',
+          AVSampleRateKeyIOS: 44100,
+          AVNumberOfChannelsKeyIOS: 1,
+          AVEncoderAudioQualityKeyIOS: AVEncoderAudioQualityIOSType.high,
+        }
+        : undefined;
+
+      await Sound.startRecorder(undefined, audioSet);
       setRecording(true);
       isRecordingRef.current = true;
 
@@ -4121,14 +4085,14 @@ const Recording = () => {
 
   const handleBack = useCallback(async () => {
     try {
-      if (isPlayingRef.current || hasStartedRef.current) {
-        await Sound.stopPlayer();
+      if (countdownTimerRef.current) {
+        clearInterval(countdownTimerRef.current);
+        countdownTimerRef.current = null;
+      }
+      if (isPlayingRef.current || hasStartedRef.current || previewPlaying) {
+        await Sound.stopPlayer().catch(() => { });
         isPlayingRef.current = false;
         hasStartedRef.current = false;
-        setPlaybackPositionMs(0);
-      }
-      if (previewPlaying) {
-        await Sound.stopPlayer().catch(() => { });
         setPreviewPlaying(false);
       }
       if (recording || isRecordingRef.current) {
@@ -4137,9 +4101,21 @@ const Recording = () => {
     } catch (error) {
       await stopRecording().catch(() => { });
     } finally {
+      resetRecordingSession();
       navigation.navigate('Library');
     }
-  }, [navigation, recording, previewPlaying]);
+  }, [navigation, recording, previewPlaying, resetRecordingSession]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        handleBack();
+        return true;
+      };
+      const sub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+      return () => sub.remove();
+    }, [handleBack]),
+  );
 
   // ── Audio Preview in Review Screen ─────────────────────────────────────────
   const togglePlayPreview = async () => {
@@ -4213,6 +4189,7 @@ const Recording = () => {
       formData.append('album_name', albumName.trim());
       formData.append('title', title.trim());
       formData.append('is_headphone', isHeadphoneConnected ? 'yes' : 'no');
+      formData.append('noise_cancellation', noiseCancelEnabled ? 'true' : 'false');
       formData.append('duration', recordTime ? recordTime.slice(0, 5) : '00:00');
 
       formData.append('recordingFile', {
@@ -4228,9 +4205,7 @@ const Recording = () => {
       } else {
         formData.append('mix_audio', 'false');
       }
-      if (
-        !albumPicture?.uri == undefined
-      ) {
+      if (albumPicture?.uri) {
         formData.append('album_picture', {
           uri: Platform.OS === 'android' ? albumPicture.uri : albumPicture.uri.replace('file://', ''),
           type: albumPicture.type || 'image/jpeg',
@@ -4330,24 +4305,31 @@ const Recording = () => {
           {instrumentalUrl ? (
             <View style={[S.badge, S.instrumentalBadge]}>
               <Text style={S.instrumentalBadgeIcon}>♫</Text>
-              <Text style={S.instrumentalBadgeText}>Instrumental</Text>
+              <Text style={S.instrumentalBadgeText}>{t('Recording.Instrumental')}</Text>
             </View>
           ) : (
             <View style={[S.badge, S.acapellaBadge]}>
               <Text style={S.acapellaBadgeIcon}>🎙️</Text>
-              <Text style={S.acapellaBadgeText}>Acapella</Text>
+              <Text style={S.acapellaBadgeText}>{t('Recording.Acapella')}</Text>
             </View>
           )}
 
           <View style={[S.badge, S.recordingBadge]}>
             <View style={S.redRecordingDot} />
-            <Text style={S.recordingBadgeText}>Recording</Text>
+            <Text style={S.recordingBadgeText}>{t('Recording.Recording')}</Text>
           </View>
 
           {isHeadphoneConnected && (
             <View style={[S.badge, S.headphoneBadge]}>
               <Text style={{ fontSize: 9 }}>🎧</Text>
-              <Text style={S.headphoneBadgeText}>Headphones</Text>
+              <Text style={S.headphoneBadgeText}>{t('Recording.Headphones')}</Text>
+            </View>
+          )}
+
+          {noiseCancelEnabled && (
+            <View style={[S.badge, S.headphoneBadge]}>
+              <Text style={{ fontSize: 9 }}>🔇</Text>
+              <Text style={S.headphoneBadgeText}>Noise Cancel</Text>
             </View>
           )}
         </View>
@@ -4552,10 +4534,27 @@ const Recording = () => {
 
     return (
       <View style={S.bottomControlsContainer}>
-        {/* Time display: 00:09 / 11:02 */}
-        <View style={S.timerRow}>
-          <Text style={S.currentTimeText}>{formatAudioTime(playbackPositionMs)}</Text>
-          <Text style={S.totalTimeText}> / {totalMs > 0 ? formatAudioTime(totalMs) : '--:--'}</Text>
+        {/* Time display + Voice Isolation toggle */}
+        <View style={[S.timerRow, { justifyContent: 'space-between' }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={S.currentTimeText}>{formatAudioTime(playbackPositionMs)}</Text>
+            <Text style={S.totalTimeText}> / {totalMs > 0 ? formatAudioTime(totalMs) : '--:--'}</Text>
+          </View>
+
+          <TouchableOpacity
+            onPress={() => setNoiseCancelEnabled(v => !v)}
+            disabled={recording || countdown !== null}
+            activeOpacity={0.8}
+            style={[
+              S.autoScrollPill,
+              noiseCancelEnabled && { backgroundColor: 'rgba(252, 96, 39, 0.16)' },
+              (recording || countdown !== null) && { opacity: 0.5 },
+            ]}
+          >
+            <Text style={[S.autoScrollText, noiseCancelEnabled && { color: '#FC6027' }]}>
+              {noiseCancelEnabled ? '🔇 Voice Isolation: On' : '🎙️ Voice Isolation: Off'}
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Scrubber track with orange fill and thumb */}
@@ -4707,7 +4706,6 @@ const Recording = () => {
             <Text style={S.headerTitle}>Recording review</Text>
             <TouchableOpacity
               onPress={() => {
-
                 dispatch(openSongAction(data));
               }}
               style={S.headerIconBtn}>
@@ -4806,7 +4804,9 @@ const Recording = () => {
                   return;
                 }
 
-                // setTitle(recordingName);
+                setTitle('');
+                setAlbumName('');
+                setAlbumPicture(null);
                 setSaveModalVisible(true);
               }}
               activeOpacity={0.85}
@@ -4967,7 +4967,7 @@ const Recording = () => {
           <TouchableOpacity onPress={handleBack} style={S.headerIconBtn}>
             <AppImage source={Images.leftarrow} width={8} height={16} tintColor="#FFFFFF" />
           </TouchableOpacity>
-          <Text style={S.headerTitle}>Singing</Text>
+          <Text style={S.headerTitle}>{t('Recording.Singing')}</Text>
           <TouchableOpacity onPress={() => {
 
             dispatch(openSongAction(data));

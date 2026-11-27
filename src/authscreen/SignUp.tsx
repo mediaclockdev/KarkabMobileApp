@@ -568,12 +568,12 @@
 
 import {
   ActivityIndicator,
-  Dimensions,
   ImageBackground,
   Platform,
   StyleSheet,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useState } from 'react';
@@ -622,15 +622,15 @@ export default function SignUp() {
   };
 
   return (
+
+
+
     <ImageBackground
       source={Logo.loginbackground}
       style={styles.banner}
       resizeMode="stretch"
-      imageStyle={{
-        width: Dimensions.get('window').width + 20,
-        height: Dimensions.get('window').height,
-      }}
       tintColor={colors.loginbackground}
+      imageStyle={{ width: useWindowDimensions().width + 24, }}
     >
       <KeyboardAwareScrollView
         style={styles.flex}
@@ -658,8 +658,8 @@ export default function SignUp() {
             fontFamily={Inter.semibold}
             style={{ marginTop: 10 }}
           >
-            {/* {`${t('auth.signup.headline')} `} */}
-            Create Your account
+            {`${t('auth.signup.CreateYouraccount')} `}
+
           </AppText>
           {/* <AppImage
             resizeMode="contain"
@@ -911,6 +911,7 @@ export default function SignUp() {
         <View style={styles.bottomSpacer} />
       </KeyboardAwareScrollView>
     </ImageBackground>
+
   );
 }
 

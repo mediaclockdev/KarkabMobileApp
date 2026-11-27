@@ -864,7 +864,7 @@ const PlaylistDetailScreen = () => {
                             fontFamily={Inter.regular}
                             marginTop={6}
                         >
-                            {songs.length} songs
+                            {songs.length} {t('SongAction.songs')}
                         </AppText>
 
                         {/* PLAY ALL */}

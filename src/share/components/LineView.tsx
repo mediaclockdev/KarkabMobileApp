@@ -4,12 +4,12 @@ import { Inter } from "../constants/fonts";
 import { useTranslation } from "react-i18next";
 
 export default function LineView() {
-    const { t } = useTranslation("ar");
+    const { t } = useTranslation();
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%', gap: 20, alignSelf: 'center' }}>
             <View style={styles.view} />
             <AppText color={"#838382"} fontSize={12} fontFamily={Inter.regular}>
-                {t("OR")}
+                {t("common.OR")}
             </AppText>
             <View style={styles.view} />
         </View>

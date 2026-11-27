@@ -25,7 +25,7 @@ import apiUrls from '../../services/apiUrls';
 import ApiService from '../../services/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fontScale, ms, vs } from '../../share/constants/scale';
-
+import { useTranslation } from 'react-i18next';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
@@ -56,6 +56,7 @@ const categoriess = [
 
 export default function Browsemood() {
     const navigation = useNavigation();
+    const { t } = useTranslation();
     const [selected, setSelected] = useState('All');
     const [categories, setCategories] = useState<any[]>([])
     const [searchText, setSearchText] = useState('');
@@ -199,13 +200,13 @@ export default function Browsemood() {
 
                             <View>
                                 <Text style={styles.title}>
-                                    {" "} Moods & Vibes
+                                    {" "} {t('Home.MoodsVibes')}
                                 </Text>
 
                                 <Text style={styles.subtitle}>
-                                    {"  "} Explore playlists that match your
+                                    {"  "} {t('Home.Exploreplayliststhatmatchyour')}
                                     <Text style={{ color: '#D4AF37' }}>
-                                        {' '}feelings
+                                        {' '}{t('Home.feelings')}
                                     </Text>
                                     .
                                 </Text>
@@ -243,7 +244,7 @@ export default function Browsemood() {
                     <TextInput
                         value={searchText}
                         onChangeText={setSearchText}
-                        placeholder="Search categories..."
+                        placeholder={t('Home.Searchcategories')}
                         placeholderTextColor="#777"
                         style={styles.input}
                     />
@@ -440,14 +441,16 @@ const styles = StyleSheet.create({
         fontSize: 22,
         fontWeight: '700',
         color: '#ffff',
-        fontFamily: Inter.bold
+        fontFamily: Inter.bold,
+        textAlign: 'left'
     },
 
     subtitle: {
         color: '#999',
         marginTop: 2,
         fontSize: 10,
-        fontFamily: Inter.regular
+        fontFamily: Inter.regular,
+        textAlign: 'left'
     },
 
     settingBtn: {
@@ -599,10 +602,10 @@ const styles = StyleSheet.create({
     },
 
     category: {
-        paddingHorizontal: ms(16),
+        //  paddingHorizontal: ms(16),
         minWidth: vs(100),
         maxWidth: SCREEN_WIDTH * 0.72,
-        height: vs(38),
+        height: vs(30),
         borderRadius: ms(20),
         justifyContent: 'center',
         alignItems: 'center',

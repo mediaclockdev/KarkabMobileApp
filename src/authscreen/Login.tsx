@@ -584,7 +584,8 @@ import {
   LogBox,
   ScrollView,
   StyleSheet, ActivityIndicator, Text, TextInput, TouchableOpacity, View, Platform, Image, Dimensions, Alert,
-  KeyboardAvoidingView
+  KeyboardAvoidingView,
+  useWindowDimensions
 } from "react-native";
 import { Logo } from "../share/constants/media";
 import AppImage from "../share/components/AppImage";
@@ -641,11 +642,8 @@ export default function LoginScreen() {
       source={Logo.loginbackground}
       resizeMode="stretch"
       style={styles.banner}
-      imageStyle={{
-        width: Dimensions.get('window').width + 20,
-        height: Dimensions.get('window').height,
-      }}
       tintColor={colors.loginbackground}
+      imageStyle={{ width: useWindowDimensions().width + 24 }}
     >
       <KeyboardAvoidingView
         style={styles.keyboardContainer}

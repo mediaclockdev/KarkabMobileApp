@@ -27,9 +27,11 @@ import DateTimePicker, {
     DateTimePickerAndroid,
 } from '@react-native-community/datetimepicker';
 import LinearGradient from 'react-native-linear-gradient';
+import { useTranslation } from 'react-i18next';
 
 const ManageProfileScreen = () => {
     const navigation = useNavigation();
+    const { t } = useTranslation();
     const [name, setName] = useState('');
     const [username, setUsername] = useState('');
     const [bio, setBio] = useState(
@@ -425,11 +427,11 @@ const ManageProfileScreen = () => {
                     <View style={styles.header}>
                         <View>
                             <AppText style={styles.title}>
-                                Manage Profile
+                                {t('Profile.ManageProfile')}
                             </AppText>
 
                             <AppText style={styles.subtitle}>
-                                Update your profile information
+                                {t('Profile.Updateyourprofileinformation')}
                             </AppText>
                         </View>
 
@@ -484,7 +486,7 @@ const ManageProfileScreen = () => {
 
                         <TouchableOpacity activeOpacity={0.8}>
                             <AppText style={styles.changePhoto}>
-                                Change Profile Photo
+                                {t('Profile.ChangeProfilePhoto')}
                             </AppText>
                         </TouchableOpacity>
 
@@ -497,11 +499,11 @@ const ManageProfileScreen = () => {
                                 <AppText
                                     style={{
                                         color: '#FF4B4B',
-                                        fontSize: 12,
+                                        fontSize: 14,
                                         fontFamily: Inter.medium,
                                     }}
                                 >
-                                    Remove Profile Photo
+                                    {t('Profile.RemoveProfilePhoto')}
                                 </AppText>
                             </TouchableOpacity>
                         ) : null}
@@ -514,7 +516,7 @@ const ManageProfileScreen = () => {
                     {/* Basic Information */}
                     <View style={styles.sectionHeader}>
                         <AppText style={styles.sectionTitle}>
-                            Basic Information
+                            {t('Profile.BasicInformation')}
                         </AppText>
                     </View>
 
@@ -522,14 +524,14 @@ const ManageProfileScreen = () => {
                         {/* Name */}
                         <View style={styles.inputGroup}>
                             <AppText style={styles.label}>
-                                Display Name
+                                {t('Profile.DisplayName')}
                             </AppText>
 
                             <View style={styles.inputContainer}>
                                 <TextInput
                                     value={name}
                                     onChangeText={setName}
-                                    placeholder="Enter your name"
+                                    placeholder={t('Profile.Enteryourname')}
                                     placeholderTextColor="#555555"
                                     style={styles.input}
                                 />
@@ -539,14 +541,14 @@ const ManageProfileScreen = () => {
                         {/* Username */}
                         <View style={styles.inputGroup}>
                             <AppText style={styles.label}>
-                                Username
+                                {t('Profile.Username')}
                             </AppText>
 
                             <View style={styles.inputContainer}>
                                 <TextInput
                                     value={`@${name}`}
                                     onChangeText={setUsername}
-                                    placeholder="@username"
+                                    placeholder={`@${t('Profile.Username')}`}
                                     placeholderTextColor="#555555"
                                     autoCapitalize="none"
                                     style={styles.input}
@@ -562,7 +564,7 @@ const ManageProfileScreen = () => {
                         <View style={styles.inputGroup}>
                             <View style={styles.labelRow}>
                                 <AppText style={styles.label}>
-                                    Bio
+                                    {t('Profile.Bio')}
                                 </AppText>
 
                                 <AppText style={styles.counter}>
@@ -583,7 +585,7 @@ const ManageProfileScreen = () => {
                                             setBio(text);
                                         }
                                     }}
-                                    placeholder="Tell us about yourself"
+                                    placeholder={t('Profile.Tellusaboutyourself')}
                                     placeholderTextColor="#555555"
                                     multiline
                                     textAlignVertical="top"
@@ -599,7 +601,7 @@ const ManageProfileScreen = () => {
                     {/* Personal Information */}
                     <View style={styles.sectionHeader}>
                         <AppText style={styles.sectionTitle}>
-                            Personal Information
+                            {t('Profile.PersonalInformation')}
                         </AppText>
                     </View>
 
@@ -607,7 +609,7 @@ const ManageProfileScreen = () => {
                         {/* Gender */}
                         <View style={styles.inputGroup}>
                             <AppText style={styles.label}>
-                                Gender
+                                {t('Profile.Gender')}
                             </AppText>
 
                             <TouchableOpacity
@@ -673,7 +675,7 @@ const ManageProfileScreen = () => {
                         {/* Date of Birth */}
                         <View style={styles.inputGroup}>
                             <AppText style={styles.label}>
-                                Date of Birth
+                                {t('Profile.DateofBirth')}
                             </AppText>
 
                             <TouchableOpacity
@@ -700,7 +702,7 @@ const ManageProfileScreen = () => {
                     {/* Account Information */}
                     <View style={styles.sectionHeader}>
                         <AppText style={styles.sectionTitle}>
-                            Account Information
+                            {t('Profile.AccountInformation')}
                         </AppText>
                     </View>
 
@@ -714,7 +716,7 @@ const ManageProfileScreen = () => {
 
                             <View style={styles.infoContent}>
                                 <AppText style={styles.infoLabel}>
-                                    Email Address
+                                    {t('auth.forgotPassword.emailAddress')}
                                 </AppText>
 
                                 <AppText style={styles.infoValue}>
@@ -738,7 +740,7 @@ const ManageProfileScreen = () => {
 
                             <View style={styles.infoContent}>
                                 <AppText style={styles.infoLabel}>
-                                    Member Since
+                                    {t('Profile.MemberSince')}
                                 </AppText>
 
                                 <AppText style={styles.infoValue}>
@@ -757,9 +759,9 @@ const ManageProfileScreen = () => {
                         </View>
 
                         <AppText style={styles.privacyText}>
-                            Your personal information is private and
-                            will only be visible according to your
-                            privacy settings.
+
+                            {t('Profile.Yourpersonalinformatioisprivateandyourprivacysettings')}
+
                         </AppText>
                     </View>
 
@@ -788,7 +790,7 @@ const ManageProfileScreen = () => {
                             </AppText>
 
                             <AppText style={styles.saveText}>
-                                {saving ? 'Saving...' : 'Save Changes'}
+                                {saving ? t('Profile.Saving') : t('Profile.SaveChanges')}
                             </AppText>
                         </LinearGradient>
                     </TouchableOpacity>
@@ -799,7 +801,7 @@ const ManageProfileScreen = () => {
                         style={styles.cancelButton}
                     >
                         <AppText style={styles.cancelText}>
-                            Cancel
+                            {t('common.cancel')}
                         </AppText>
                     </TouchableOpacity>
                 </ScrollView>
@@ -817,14 +819,14 @@ const ManageProfileScreen = () => {
 
                             <View style={styles.datePickerHeader}>
                                 <AppText style={styles.datePickerTitle}>
-                                    Date of Birth
+                                    {t('Profile.DateofBirth')}
                                 </AppText>
 
                                 <TouchableOpacity
                                     onPress={() => setShowIOSDatePicker(false)}
                                 >
                                     <AppText style={styles.datePickerDone}>
-                                        Done
+                                        {t('Profile.Done')}
                                     </AppText>
                                 </TouchableOpacity>
                             </View>
@@ -878,13 +880,15 @@ const styles = StyleSheet.create({
         fontSize: 22,
         fontWeight: '700',
         fontFamily: Inter.medium,
+        textAlign: 'left'
     },
 
     subtitle: {
         color: '#FA6144',
-        fontSize: 12,
+        fontSize: 16,
         marginTop: 2,
         fontFamily: Inter.regular,
+        textAlign: 'left'
     },
 
     closeButton: {
@@ -960,14 +964,14 @@ const styles = StyleSheet.create({
 
     changePhoto: {
         color: '#F6A202',
-        fontSize: 12,
+        fontSize: 14,
         fontWeight: '600',
         fontFamily: Inter.medium,
     },
 
     photoHint: {
         color: '#5F5F5F',
-        fontSize: 9,
+        fontSize: 12,
         marginTop: 5,
         fontFamily: Inter.regular,
     },
@@ -1010,7 +1014,7 @@ const styles = StyleSheet.create({
 
     label: {
         color: '#D7D7D7',
-        fontSize: 11,
+        fontSize: 14,
         fontWeight: '600',
         marginBottom: 7,
         fontFamily: Inter.medium,
@@ -1018,7 +1022,7 @@ const styles = StyleSheet.create({
 
     counter: {
         color: '#555555',
-        fontSize: 9,
+        fontSize: 12,
         marginBottom: 7,
         fontFamily: Inter.regular,
     },
@@ -1037,7 +1041,7 @@ const styles = StyleSheet.create({
     input: {
         flex: 1,
         color: '#FFFFFF',
-        fontSize: 12,
+        fontSize: 14,
         fontFamily: Inter.regular,
         paddingVertical: 0,
     },
@@ -1075,7 +1079,7 @@ const styles = StyleSheet.create({
 
     selectText: {
         color: '#FFFFFF',
-        fontSize: 12,
+        fontSize: 14,
         fontFamily: Inter.regular,
     },
 
@@ -1112,7 +1116,7 @@ const styles = StyleSheet.create({
 
     dropdownText: {
         color: '#AAAAAA',
-        fontSize: 11,
+        fontSize: 14,
         fontFamily: Inter.regular,
     },
 
@@ -1166,13 +1170,13 @@ const styles = StyleSheet.create({
 
     infoLabel: {
         color: '#777777',
-        fontSize: 9,
+        fontSize: 12,
         fontFamily: Inter.regular,
     },
 
     infoValue: {
         color: '#FFFFFF',
-        fontSize: 11,
+        fontSize: 14,
         marginTop: 4,
         fontFamily: Inter.medium,
     },
@@ -1213,14 +1217,14 @@ const styles = StyleSheet.create({
 
     privacyIconText: {
         color: '#F6A202',
-        fontSize: 11,
+        fontSize: 14,
         fontWeight: '700',
     },
 
     privacyText: {
         flex: 1,
         color: '#8B8B8B',
-        fontSize: 9,
+        fontSize: 12,
         lineHeight: 14,
         fontFamily: Inter.regular,
     },
@@ -1260,7 +1264,7 @@ const styles = StyleSheet.create({
 
     cancelText: {
         color: '#777777',
-        fontSize: 11,
+        fontSize: 14,
         fontFamily: Inter.medium,
     },
     placeholderText: {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -23,7 +23,7 @@ import { Inter } from '../../share/constants/fonts';
 import ApiService from '../../services/api';
 import apiUrls from '../../services/apiUrls';
 import { useAppDispatch, useAppSelector } from '../../share/hooks/useAppSelector';
-import { isPausesd } from '../../auth/redux/authSlice';
+import { isPausesd, showToast, refreshRecordings } from '../../auth/redux/authSlice';
 import TrackPlayer from '@rntp/player';
 import { playSongList, playPlaylistById } from '../../services/player';
 import Librarylist from '../../share/components/Librarylist';
@@ -99,6 +99,9 @@ export default function PlayListScreen() {
     const playsong = useAppSelector((state: any) => state.auth.playsong);
     const isPaused = useAppSelector((state: any) => state.auth.isPaused);
     const { t } = useTranslation();
+    const recordingRefresh = useAppSelector(
+        state => state.auth.recordingRefresh
+    );
     const isCurrentPlaylistPlaying =
         songs.length > 0 &&
         playsong?.id &&
@@ -217,6 +220,109 @@ export default function PlayListScreen() {
         getPlaylistCategories();
     }, []);
 
+    // ─── Favorite toggle ─────────────────────────────────────────────────────
+    const [favoriteLoadingIds, setFavoriteLoadingIds] = useState<string[]>([]);
+
+    const handleAddtofav = async (
+        songId: number | string,
+        isFavorite: boolean,
+    ) => {
+        const id = songId?.toString();
+        if (!id || favoriteLoadingIds.includes(id)) return;
+
+        // Optimistic UI update
+        const nextFavorite = !isFavorite;
+        setSongs(prev =>
+            prev.map(song =>
+                song.id?.toString() === id
+                    ? { ...song, is_favorite: nextFavorite }
+                    : song,
+            ),
+        );
+        setFavoriteLoadingIds(prev => [...prev, id]);
+
+        try {
+            const response = isFavorite
+                ? await ApiService.delete(apiUrls.addfavorite(id))
+                : await ApiService.post(apiUrls.addfavorite(id));
+
+            const data = (response as any)?.data;
+
+            if (!data?.success) {
+                // Rollback on failure
+                setSongs(prev =>
+                    prev.map(song =>
+                        song.id?.toString() === id
+                            ? { ...song, is_favorite: isFavorite }
+                            : song,
+                    ),
+                );
+                dispatch(
+                    showToast({
+                        visible: true,
+                        message: data?.message || 'Unable to update favorites.',
+                        type: 'error',
+                    }),
+                );
+                return;
+            }
+
+            // Success — show toast then re-fetch songs for current playlist
+            dispatch(
+                showToast({
+                    visible: true,
+                    message:
+                        data?.message ||
+                        (isFavorite
+                            ? 'Song removed from favorites.'
+                            : 'Song added to favorites.'),
+                    type: 'success',
+                }),
+            );
+            // Re-fetch the current playlist songs to reflect updated favorite state
+            if (selected) {
+                getPlaylistSongs(selected);
+            }
+        } catch (error: any) {
+            // Rollback on error
+            setSongs(prev =>
+                prev.map(song =>
+                    song.id?.toString() === id
+                        ? { ...song, is_favorite: isFavorite }
+                        : song,
+                ),
+            );
+            dispatch(
+                showToast({
+                    visible: true,
+                    message:
+                        error?.response?.data?.message ||
+                        'Unable to update favorites.',
+                    type: 'error',
+                }),
+            );
+        } finally {
+            setFavoriteLoadingIds(prev => prev.filter(sid => sid !== id));
+        }
+    };
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // Refresh only the current playlist's songs when recordingRefresh changes
+    const isMounted = useRef(false);
+
+    useEffect(() => {
+        if (!isMounted.current) {
+            isMounted.current = true;
+            return;
+        }
+        if (selected) {
+            getPlaylistSongs(selected);
+        }
+    }, [recordingRefresh]);
+
+
+
+
     const categoryList = [
         {
             id: 'all',
@@ -332,7 +438,7 @@ export default function PlayListScreen() {
                     {item?.creator_name}
                 </AppText> */}
                 <AppText style={styles.playlistSongs}>
-                    {item?.song_count + ' songs' || '0 songs'}
+                    {item?.song_count + " " + t('SongAction.songs') || '0 songs'}
                 </AppText>
             </TouchableOpacity>
         );
@@ -571,7 +677,7 @@ export default function PlayListScreen() {
                                     </AppText>
 
                                     <AppText style={styles.selectedCount}>
-                                        {selectedPlaylist.song_count + ' songs' ||
+                                        {selectedPlaylist.song_count + " " + t('SongAction.songs') ||
                                             '0 songs'}
                                     </AppText>
                                 </View>
@@ -631,7 +737,7 @@ export default function PlayListScreen() {
                                     onPress={handlePlaySelectedPlaylist}
                                 >
                                     <AppText style={styles.view}>
-                                        {isCurrentPlaylistPlaying && !isPaused ? 'Pause' : 'Play All'}
+                                        {isCurrentPlaylistPlaying && !isPaused ? t('SongAction.Pause') : t('Profile.PlayAll')}
                                     </AppText>
                                 </TouchableOpacity>
                             </View>
@@ -662,6 +768,12 @@ export default function PlayListScreen() {
                                     loading={
                                         songsLoading
                                     }
+                                    onLikePress={(item) => {
+                                        if (item) handleAddtofav(item.id, false);
+                                    }}
+                                    onDislikePress={(item) => {
+                                        if (item) handleAddtofav(item.id, true);
+                                    }}
                                 // type={type}
                                 />
                             ) : (

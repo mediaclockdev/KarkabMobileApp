@@ -123,6 +123,7 @@ export const Logo = {
     reportfile: require('../../../assets/Logoes/reportfile.png'),
     chatbox: require('../../../assets/Logoes/chatbox.png'),
     logout: require('../../../assets/Logoes/logout.png'),
+    infoicon: require('../../../assets/Logoes/infoicon.png'),
 
 }
 

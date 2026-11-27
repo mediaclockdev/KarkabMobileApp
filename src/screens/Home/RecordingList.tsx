@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
     View,
     Text,
     StyleSheet,
-
+    RefreshControl,
     TouchableOpacity,
     ScrollView,
     TextInput,
@@ -39,13 +39,8 @@ export default function RecordingList() {
     const route = useRoute();
     const { t } = useTranslation();
     const {
-        songs,
         previousScreen,
-        filter = false,
-        artist,
-        recordings,
-        isRecordings = false,
-    } = route.params as {
+    } = (route.params ?? {}) as {
         songs?: any;
         previousScreen?: string;
         filter?: boolean;
@@ -58,31 +53,33 @@ export default function RecordingList() {
     const [numberofsong, setNumberofsong] = useState(0);
     const [searchText, setSearchText] = useState('');
     const [isLoading, setIsLoading] = useState(true);
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
     const recordingRefresh = useAppSelector(
         state => state.auth.recordingRefresh
     );
     /**
      * -----------------------------------------
-     * FETCH ARTIST SONGS
+     * FETCH RECORDINGS
      * -----------------------------------------
      */
-    const fetchRecordings = async () => {
-        setIsLoading(true);
+    const fetchRecordings = useCallback(async (isCancelled?: () => boolean, pullToRefresh = false) => {
+        if (pullToRefresh) {
+            setIsRefreshing(true);
+        } else {
+            setIsLoading(true);
+        }
 
         try {
-            console.log('GET RECORDINGS API CALLED');
-
             const response = await ApiService.get(
                 apiUrls.getrecording
             );
 
-            const data = (response as any)?.data;
+            if (isCancelled?.()) {
+                return;
+            }
 
-            console.log(
-                'GET RECORDINGS RESPONSE:',
-                data
-            );
+            const data = (response as any)?.data;
 
             if (data?.success) {
                 const list = Array.isArray(data?.recordings)
@@ -95,7 +92,6 @@ export default function RecordingList() {
                         isRecording: true,
                     })
                 );
-                console.log(recordingList, "lkjjbbhb")
                 setSongdata(recordingList);
                 setNumberofsong(recordingList.length);
             } else {
@@ -108,21 +104,17 @@ export default function RecordingList() {
                 error
             );
 
-            setSongdata([]);
-            setNumberofsong(0);
+            if (!isCancelled?.()) {
+                setSongdata([]);
+                setNumberofsong(0);
+            }
         } finally {
-            setIsLoading(false);
+            if (!isCancelled?.()) {
+                setIsLoading(false);
+                setIsRefreshing(false);
+            }
         }
-    };
-
-
-
-    /**
-     * -----------------------------------------
-     * FETCH CATEGORY SONGS
-     * -----------------------------------------
-     */
-
+    }, []);
 
     /**
      * -----------------------------------------
@@ -133,52 +125,30 @@ export default function RecordingList() {
         useCallback(() => {
             let cancelled = false;
 
-            const loadSongs = async () => {
-                console.log(
-                    'RecordingList focused',
-                    'recordingRefresh:',
-                    recordingRefresh
-                );
-
-                setSearchText('');
-                setIsLoading(true);
-
-                // -----------------------------------------
-                // RECORDINGS
-                // -----------------------------------------
-                if (isRecordings) {
-                    await fetchRecordings();
-                    return;
-                }
-
-
-                await fetchRecordings();
-
-                const songsList = Array.isArray(songs)
-                    ? songs
-                    : [];
-
-                if (!cancelled) {
-                    setSongdata(songsList);
-                    setNumberofsong(songsList.length);
-                    setIsLoading(false);
-                }
-            };
-
-            loadSongs();
+            setSearchText('');
+            setSortOrder('desc');
+            fetchRecordings(() => cancelled);
 
             return () => {
                 cancelled = true;
             };
-        }, [
-            artist?.id,
-            previousScreen,
-            filter,
-            songs?.id,
-            recordings,
-            recordingRefresh
-        ])
+        }, [fetchRecordings, recordingRefresh])
     );
+
+    const parseTimestamp = (value: any): number => {
+        if (!value) {
+            return 0;
+        }
+        if (typeof value === 'number') {
+            return Number.isFinite(value) ? value : 0;
+        }
+        const raw = String(value).trim();
+        const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(raw)
+            ? raw.replace(' ', 'T')
+            : raw;
+        const time = new Date(normalized).getTime();
+        return Number.isNaN(time) ? 0 : time;
+    };
 
     /**
      * -----------------------------------------
@@ -218,18 +188,22 @@ export default function RecordingList() {
             );
         })
         .sort((a: any, b: any) => {
-            const dateA = new Date(a?.updated_at || 0).getTime();
-            const dateB = new Date(b?.updated_at || 0).getTime();
+            const dateA = parseTimestamp(a?.updated_at || a?.created_at);
+            const dateB = parseTimestamp(b?.updated_at || b?.created_at);
+
+            if (dateA === dateB) {
+                const idA = Number(a?.id) || 0;
+                const idB = Number(b?.id) || 0;
+                return sortOrder === 'asc' ? idA - idB : idB - idA;
+            }
 
             return sortOrder === 'asc'
                 ? dateA - dateB
                 : dateB - dateA;
         });
-
-
-    useEffect(() => {
-        console.log(filteredSongs, "jbjjbj")
-    }, [filteredSongs])
+    useFocusEffect(useCallback(() => {
+        fetchRecordings()
+    }, []))
 
     return (
         <SafeAreaView
@@ -242,6 +216,14 @@ export default function RecordingList() {
                 contentContainerStyle={{
                     paddingBottom: 120,
                 }}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={isRefreshing}
+                        onRefresh={() => fetchRecordings(undefined, true)}
+                        tintColor={COLORS.primary}
+                        colors={[COLORS.primary]}
+                    />
+                }
             >
                 {/* HEADER */}
                 <View style={styles.header}>
@@ -507,7 +489,7 @@ const styles = StyleSheet.create({
     subtitle: {
         color: '#FF741D',
         marginTop: 5,
-        fontSize: 12,
+        fontSize: 16,
         fontFamily: Inter.regular,
     },
 

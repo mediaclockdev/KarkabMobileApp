@@ -101,7 +101,7 @@ const SongActionSheet = ({
             }
         } catch (error) {
             console.log('GET PLAYLIST ERROR:', error);
-            dispatch(showToast({ visible: true, message: 'Unable to load playlists.', type: 'error' }));
+            dispatch(showToast({ visible: true, message: t('SongAction.Unabletoloadplaylists'), type: 'error' }));
         } finally {
             setPlaylistsLoading(false);
         }
@@ -116,15 +116,15 @@ const SongActionSheet = ({
             });
             const data = (response as any)?.data;
             if (!data?.success) {
-                dispatch(showToast({ visible: true, message: data?.message || 'Unable to add song.', type: 'error' }));
+                dispatch(showToast({ visible: true, message: data?.message || t('SongAction.Unabletoaddsong'), type: 'error' }));
                 return;
             }
-            dispatch(showToast({ visible: true, message: 'Song added to playlist successfully.', type: 'success' }));
+            dispatch(showToast({ visible: true, message: t('SongAction.Songaddedtoplaylistsuccessfully'), type: 'success' }));
             setPlaylistModalVisible(false);
             closeSheet();
         } catch (error: any) {
             console.log('ADD SONG TO PLAYLIST ERROR:', error);
-            dispatch(showToast({ visible: true, message: error?.response?.data?.message || 'Unable to add song.', type: 'error' }));
+            dispatch(showToast({ visible: true, message: error?.response?.data?.message || t('SongAction.Unabletoaddsong'), type: 'error' }));
         } finally {
             setAddingSong(false);
         }
@@ -133,7 +133,7 @@ const SongActionSheet = ({
     const handleCreatePlaylist = async () => {
         const name = newPlaylistName.trim();
         if (!name) {
-            dispatch(showToast({ visible: true, message: 'Please enter a playlist name.', type: 'error' }));
+            dispatch(showToast({ visible: true, message: t('SongAction.Pleaseenteraplaylistname'), type: 'error' }));
             return;
         }
         try {

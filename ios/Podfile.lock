@@ -1614,8 +1614,27 @@ PODS:
     - Yoga
   - react-native-render-html (6.3.4):
     - React-Core
-  - react-native-restart (0.0.28):
+  - react-native-restart (0.0.29):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
     - React-Core
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - react-native-safe-area-context (5.11.1):
     - hermes-engine
     - RCTRequired
@@ -2806,7 +2825,7 @@ SPEC CHECKSUMS:
   react-native-image-picker: 5ed3fcdf393570e19c14dd83c09e56297c6aed62
   react-native-netinfo: adec161a2fc40d327f2c1bab7d8c57a91943ab74
   react-native-render-html: 5afc4751f1a98621b3009432ef84c47019dcb2bd
-  react-native-restart: f2a57ccec2e6481deb1f19958ac60c0813313784
+  react-native-restart: 33fbc45555793fd64e787a380338082c0c9085ea
   react-native-safe-area-context: 3f2bb2ea40921b9fdf05f5af297908af08a109ec
   React-NativeModulesApple: 0fa5a20ef85fadf1fae5da3ee5c434e2eea6c0c1
   React-networking: 008ca1fb7936195f6ae4f3fedae3596e44b9e62b

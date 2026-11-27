@@ -11,7 +11,7 @@ import AppText from './AppText';
 
 import { Icons, Images } from '../constants/media';
 import { Inter } from '../constants/fonts';
-
+import { useTranslation } from 'react-i18next';
 
 interface Artist {
 
@@ -37,6 +37,7 @@ const ArtistListItem = ({
     item,
     onPress
 }: Props) => {
+    const { t } = useTranslation();
 
 
     return (
@@ -69,7 +70,8 @@ const ArtistListItem = ({
 
 
                     <AppText style={styles.followers}>
-                        {item?.total_songs} songs . {item?.listenersCount} listener
+                        {item?.total_songs} {t('SongAction.songs')}
+                        {/* . {item?.listenersCount} {t('Home.listener')} */}
                     </AppText>
 
 

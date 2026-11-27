@@ -411,6 +411,11 @@ const Library = () => {
     }
   };
 
+
+  useEffect(() => {
+    handleRefresh()
+  }, [recordingRefresh])
+
   // Pull-to-refresh
   const handleRefresh = async () => {
     setHasMore(activeTabRef.current !== 'My Recordings');
@@ -898,7 +903,7 @@ const Library = () => {
                     }}
                   >
                     <AppImage
-                      source={Banner.filllike}
+                      source={Images.music}
                       tintColor="white"
                       height={10}
                       width={10}

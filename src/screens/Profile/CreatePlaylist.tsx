@@ -30,7 +30,6 @@ import { showToast } from '../../auth/redux/authSlice';
 import { useAppDispatch } from '../../share/hooks/useAppSelector';
 import { playPlaylistById } from '../../services/player';
 import { useTranslation } from 'react-i18next';
-
 type Playlist = {
     id: string;
     name: string;
@@ -74,6 +73,7 @@ const SwipeablePlaylistCard: React.FC<SwipeableCardProps> = ({
     onMoveUp,
     onMoveDown,
 }) => {
+    const { t } = useTranslation();
     const translateX = useRef(new Animated.Value(0)).current;
     const isOpen = useRef(false);
 
@@ -304,7 +304,7 @@ const SwipeablePlaylistCard: React.FC<SwipeableCardProps> = ({
                                 fontWeight="500"
                                 fontFamily={Inter.regular}
                             >
-                                {item.songs} songs
+                                {item.songs} {t('SongAction.songs')}
                             </AppText>
 
                             <View style={styles.dotSeparator} />
@@ -926,7 +926,7 @@ const CreatePlaylist = () => {
                     fontFamily={Inter.medium}
                     marginTop={18}
                 >
-                    No Playlists Yet
+                    {t('SongAction.NoPlaylistsYet')}
                 </AppText>
 
                 <AppText
@@ -937,8 +937,7 @@ const CreatePlaylist = () => {
                     marginTop={8}
                     style={styles.emptyText}
                 >
-                    Create your first playlist and keep all your favorite songs
-                    together.
+                    {t('SongAction.Createyourfirstplaylistandkeepsongstogether')}
                 </AppText>
 
                 <TouchableOpacity
@@ -958,7 +957,7 @@ const CreatePlaylist = () => {
                             fontWeight="600"
                             fontFamily={Inter.medium}
                         >
-                            Create Playlist
+                            {t('Profile.Createplaylist')}
                         </AppText>
                     </LinearGradient>
                 </TouchableOpacity>
@@ -1056,7 +1055,7 @@ const CreatePlaylist = () => {
                         marginTop={4}
                         style={{ textAlign: 'left' }}
                     >
-                        {filteredPlaylists.length} playlists
+                        {filteredPlaylists.length} {t('SongAction.playlists')}
                     </AppText>
                 </View>
 
@@ -1083,7 +1082,8 @@ const CreatePlaylist = () => {
                                 fontWeight="600"
                                 fontFamily={Inter.medium}
                             >
-                                {isReordering ? '✓ Done' : '⇅ Reorder'}
+                                {isReordering ? `✓ ${t('Profile.Done')}` : `⇅ ${t('SongAction.Reorder')}`}
+
                             </AppText>
                         </TouchableOpacity>
                     )}
@@ -1178,7 +1178,7 @@ const CreatePlaylist = () => {
                                     fontWeight="600"
                                     fontFamily={Inter.medium}
                                 >
-                                    {isEditing ? 'Edit Playlist' : 'Create Playlist'}
+                                    {isEditing ? t('SongAction.EditPlaylist') : t('Profile.Createplaylist')}
                                 </AppText>
 
                                 <TouchableOpacity onPress={closePlaylistModal}>
@@ -1195,13 +1195,13 @@ const CreatePlaylist = () => {
                                 fontFamily={Inter.medium}
                                 marginTop={10}
                             >
-                                Playlist Name *
+                                {t('SongAction.PlaylistName')} *
                             </AppText>
 
                             <TextInput
                                 value={playlistName}
                                 onChangeText={setPlaylistName}
-                                placeholder="Enter playlist name"
+                                placeholder={t('SongAction.Enterplaylistname')}
                                 placeholderTextColor="#716B69"
                                 style={[
                                     styles.modalInput,
@@ -1218,13 +1218,13 @@ const CreatePlaylist = () => {
                                 fontFamily={Inter.medium}
                                 marginTop={15}
                             >
-                                Description
+                                {t('Profile.Description')}
                             </AppText>
 
                             <TextInput
                                 value={playlistDescription}
                                 onChangeText={setPlaylistDescription}
-                                placeholder="Add a description"
+                                placeholder={t('SongAction.Addadescription')}
                                 placeholderTextColor="#716B69"
                                 multiline
                                 style={[
@@ -1261,8 +1261,8 @@ const CreatePlaylist = () => {
                                             fontFamily={Inter.medium}
                                         >
                                             {isEditing
-                                                ? 'Save Changes'
-                                                : 'Create Playlist'}
+                                                ? t('Profile.SaveChanges')
+                                                : t('Profile.Createplaylist')}
                                         </AppText>
                                     )}
                                 </LinearGradient>
@@ -1317,7 +1317,7 @@ const CreatePlaylist = () => {
                                     fontFamily={Inter.regular}
                                     marginTop={3}
                                 >
-                                    {selectedPlaylist?.songs || 0} songs
+                                    {selectedPlaylist?.songs || 0} {t('SongAction.songs')}
                                 </AppText>
                             </View>
 
@@ -1352,7 +1352,7 @@ const CreatePlaylist = () => {
                                     fontSize={12}
                                     fontFamily={Inter.medium}
                                 >
-                                    Edit Playlist
+                                    {t('SongAction.EditPlaylist')}
                                 </AppText>
                                 <AppText
                                     color="#817A77"
@@ -1360,7 +1360,7 @@ const CreatePlaylist = () => {
                                     fontFamily={Inter.regular}
                                     marginTop={3}
                                 >
-                                    Change name or description
+                                    {t('SongAction.Changenameordescription')}
                                 </AppText>
                             </View>
                         </TouchableOpacity>
@@ -1400,7 +1400,7 @@ const CreatePlaylist = () => {
                                     fontSize={12}
                                     fontFamily={Inter.medium}
                                 >
-                                    Play Playlist
+                                    {t('SongAction.PlayPlaylist')}
                                 </AppText>
                                 <AppText
                                     color="#817A77"
@@ -1408,7 +1408,7 @@ const CreatePlaylist = () => {
                                     fontFamily={Inter.regular}
                                     marginTop={3}
                                 >
-                                    Start playing all songs
+                                    {t('SongAction.Startplayingallsongs')}
                                 </AppText>
                             </View>
                         </TouchableOpacity>
@@ -1453,7 +1453,7 @@ const CreatePlaylist = () => {
                                         fontSize={12}
                                         fontFamily={Inter.medium}
                                     >
-                                        Move to Top
+                                        {t('SongAction.MovetoTop')}
                                     </AppText>
                                     <AppText
                                         color="#817A77"
@@ -1461,7 +1461,7 @@ const CreatePlaylist = () => {
                                         fontFamily={Inter.regular}
                                         marginTop={3}
                                     >
-                                        Place this playlist at the beginning
+                                        {t('SongAction.Placethiplaylisthebeginning')}
                                     </AppText>
                                 </View>
                             </TouchableOpacity>
@@ -1492,7 +1492,7 @@ const CreatePlaylist = () => {
                                     fontSize={12}
                                     fontFamily={Inter.medium}
                                 >
-                                    Delete Playlist
+                                    {t('SongAction.DeletePlaylist')}
                                 </AppText>
                                 <AppText
                                     color="#817A77"
@@ -1500,7 +1500,7 @@ const CreatePlaylist = () => {
                                     fontFamily={Inter.regular}
                                     marginTop={3}
                                 >
-                                    Remove this playlist
+                                    {t('SongAction.Removethisplaylist')}
                                 </AppText>
                             </View>
                         </TouchableOpacity>

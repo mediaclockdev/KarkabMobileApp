@@ -22,6 +22,11 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+      if (getProcessName().endsWith(":phoenix")) {
+        return
+      }
+    }
     loadReactNative(this)
   }
 }

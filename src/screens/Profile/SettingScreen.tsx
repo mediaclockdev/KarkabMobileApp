@@ -56,10 +56,10 @@ const SettingScreen = () => {
         getsettingdata()
     }, [])
 
-    const LogOutAlertOccurred = (title = 'User Logout',
-        body = 'Are you sure you want to logout?',
-        btnTxt = 'yes',
-        btnTxt2 = 'No') => {
+    const LogOutAlertOccurred = (title = t('Profile.UserLogout'),
+        body = t('Profile.Areyousureyoutologout'),
+        btnTxt = t('common.yes'),
+        btnTxt2 = t('common.No')) => {
         Alert.alert(title, body, [
             {
                 text: btnTxt,
@@ -328,10 +328,10 @@ const SettingScreen = () => {
                         onPress: () => {
                             Alert.alert(
                                 t('Profile.Termsprivacy'),
-                                'Choose which document you want to view.',
+                                t('Profile.Choosewhichdocumentyouwanttoview'),
                                 [
                                     {
-                                        text: 'Terms & Conditions',
+                                        text: t('Profile.TermConditions'),
                                         onPress: () =>
                                             (navigation as any).navigate(
                                                 'TermsConditionsScreen',
@@ -339,14 +339,14 @@ const SettingScreen = () => {
                                             ),
                                     },
                                     {
-                                        text: 'Privacy Policy',
+                                        text: t('auth.login.privacy'),
                                         onPress: () =>
                                             (navigation as any).navigate(
                                                 'PrivacyPolicyScreen',
                                                 { item: settingdata[1] },
                                             ),
                                     },
-                                    { text: 'Cancel', style: 'cancel' },
+                                    { text: t('common.cancel'), style: 'cancel' },
                                 ],
                             );
                         },

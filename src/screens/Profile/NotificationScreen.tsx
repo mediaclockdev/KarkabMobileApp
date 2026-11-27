@@ -17,7 +17,7 @@ import { Inter } from '../../share/constants/fonts';
 import { Images, Logo } from '../../share/constants/media';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import apiUrls from '../../services/apiUrls';
-
+import { useTranslation } from 'react-i18next';
 type NotificationItem = {
     id: string;
     type: 'achievement' | 'performance' | 'like' | 'system' | 'follow' | 'song';
@@ -99,6 +99,7 @@ const notifications: NotificationItem[] = [
 
 const NotificationScreen = () => {
     const navigation = useNavigation();
+    const { t } = useTranslation();
     const [notificationsEnabled, setNotificationsEnabled] =
         useState(true);
     const route = useRoute();
@@ -497,7 +498,7 @@ const NotificationScreen = () => {
                                             <AppText
                                                 style={styles.title}
                                             >
-                                                Notifications
+                                                {t('Home.Notifications')}
                                             </AppText>
 
                                             {unreadCount > 0 && (
@@ -518,8 +519,9 @@ const NotificationScreen = () => {
                                         </View>
 
                                         <AppText style={styles.subtitle}>
-                                            Stay updated with your karaoke
-                                            journey
+
+                                            {t('Home.Stayupdatedkaraokejourney')}
+
                                         </AppText>
                                     </View>
                                 </View>
@@ -543,14 +545,17 @@ const NotificationScreen = () => {
                                 <AppText
                                     style={styles.recentTitle}
                                 >
-                                    Recent Notifications
+
+                                    {t('Home.RecentNotifications')}
+
                                 </AppText>
 
                                 <AppText
                                     style={styles.recentSubtitle}
                                 >
-                                    {unreadCount} unread
-                                    notifications
+                                    {unreadCount}
+                                    {t('Home.unreadnotifications')}
+
                                 </AppText>
                             </View>
 
@@ -562,7 +567,8 @@ const NotificationScreen = () => {
                                     <AppText
                                         style={styles.markRead}
                                     >
-                                        Mark all as read
+                                        {t('Home.Markallasread')}
+
                                     </AppText>
                                 </TouchableOpacity>
                             )}
@@ -892,6 +898,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
         fontWeight: '600',
         fontFamily: Inter.medium,
+        textAlign: 'left'
     },
 
     recentSubtitle: {
@@ -899,6 +906,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
         marginTop: 4,
         fontFamily: Inter.regular,
+        textAlign: 'left'
     },
 
     markRead: {

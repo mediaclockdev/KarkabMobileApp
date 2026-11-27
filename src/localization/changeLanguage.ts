@@ -15,6 +15,20 @@ const currentLanguage = (): string => i18n.language?.split('-')[0] ?? '';
 const needsDirectionChange = (lang: AppLanguage): boolean =>
   I18nManager.isRTL !== isRTLLanguage(lang);
 
+const triggerRestart = (): void => {
+  const restartFn =
+    RNRestart?.restart ??
+    (RNRestart as any)?.Restart ??
+    (RNRestart as any)?.default?.restart ??
+    (RNRestart as any)?.default?.Restart;
+
+  if (typeof restartFn === 'function') {
+    restartFn();
+  } else {
+    throw new Error('RNRestart method not found');
+  }
+};
+
 export const changeLanguage = async (lang: AppLanguage): Promise<void> => {
   if (lang === currentLanguage()) return;
 
@@ -32,11 +46,7 @@ export const changeLanguage = async (lang: AppLanguage): Promise<void> => {
     await new Promise<void>((resolve) => {
       setTimeout(() => {
         try {
-          if (typeof RNRestart?.restart === 'function') {
-            RNRestart.restart();
-          } else if (typeof (RNRestart as any)?.Restart === 'function') {
-            (RNRestart as any).Restart();
-          }
+          triggerRestart();
         } catch (error) {
           if (__DEV__) console.warn('[changeLanguage] restart failed', error);
           Alert.alert(

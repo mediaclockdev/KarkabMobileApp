@@ -386,7 +386,7 @@ export default function SearchSongSecreen() {
                         </AppText>
                     ) : null}
                     <AppText style={styles.collectionSubtitle}>
-                        {item.song_count || item.songs_count || 0} songs
+                        {item.song_count || item.songs_count || 0} {t('SongAction.songs')}
                     </AppText>
                 </View>
                 <AppImage
@@ -422,7 +422,7 @@ export default function SearchSongSecreen() {
                     </AppText>
                     <AppText style={styles.categoryCardSubtitle}>
                         {item.songs_count
-                            ? `${item.songs_count} songs`
+                            ? `${item.songs_count} ${t('SongAction.songs')}`
                             : '0 song'}
                     </AppText>
                 </View>
@@ -617,8 +617,8 @@ export default function SearchSongSecreen() {
                                 style={{ marginTop: 16 }}
                             >
                                 {searchText.trim()?.length > 0
-                                    ? 'No results found'
-                                    : 'No items found'}
+                                    ? t('Home.Noresultsfound')
+                                    : t('Home.Noitemsfound')}
                             </AppText>
                             <AppText
                                 color="#888"
@@ -626,8 +626,8 @@ export default function SearchSongSecreen() {
                                 style={{ marginTop: 6 }}
                             >
                                 {searchText.trim()?.length > 0
-                                    ? `No matches for "${searchText.trim()}"`
-                                    : 'There are no items to display right now.'}
+                                    ? `${t('Home.Nomatchesfor')} "${searchText.trim()}"`
+                                    : t('Home.Therearenoitemstodisplayrightnow')}
                             </AppText>
                         </View>
                     ) : (

@@ -943,27 +943,16 @@ const Librarylist = ({
   const navigation = useNavigation();
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-
   const playsong = useAppSelector((state: any) => state.auth.playsong);
-
   const isPaused = useAppSelector((state: any) => state.auth.isPaused);
-
   const color = useAppColors();
-
   const [playingId, setPlayingId] = useState<string | null>(null);
-
   const [loadings, setLoadings] = useState(false);
-
   const [songs, setSongs] = useState<MusicItem[]>(musicData || []);
-
   const onEndReachedCalledDuringMomentum = useRef(false);
-
   const [favoriteLoadingIds, setFavoriteLoadingIds] = useState<string[]>([]);
-
   const [songdetail, setSongDetail] = useState<any>(null);
-
   const [screenLoading, setScreenLoading] = useState(true);
-
   const [singLoadingId, setSingLoadingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1295,10 +1284,10 @@ const Librarylist = ({
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
 
-    if (minutes < 1) return 'Just now';
-    if (minutes < 60) return `${minutes}m ago`;
-    if (hours < 24) return `${hours}h ago`;
-    return `${days}d ago`;
+    if (minutes < 1) return t('Recording.Justnow');
+    if (minutes < 60) return `${minutes}${t('Recording.mago')}`;
+    if (hours < 24) return `${hours}${t('Recording.hago')}`;
+    return `${days}${t('Recording.dago')}`;
   };
 
   const openDetail = (item: MusicItem) =>

@@ -685,7 +685,7 @@ const Profile = () => {
                                 <TouchableOpacity
                                     activeOpacity={0.8}
                                     onPress={() =>
-                                        navigation.navigate('SettingScreen' as never)
+                                        navigation.navigate('ManageProfileScreen' as never)
                                     }
                                     style={styles.editProfileButton}
                                 >

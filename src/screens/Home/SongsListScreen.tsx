@@ -552,6 +552,7 @@ export default function SongsListScreen() {
                                     style={
                                         styles.subtitle
                                     }
+
                                 >
                                     {' '}{t('Home.Discoverthousandsof')}
                                     <Text
@@ -755,12 +756,13 @@ const styles = StyleSheet.create({
         fontWeight: '700',
         color: '#FFFF',
         fontFamily: Inter.bold,
+        textAlign: 'left'
     },
 
     subtitle: {
         color: '#FF741D',
         marginTop: 2,
-        fontSize: 12,
+        fontSize: 16,
         fontFamily:
             Inter.regular,
     },

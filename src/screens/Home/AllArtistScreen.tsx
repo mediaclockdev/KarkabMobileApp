@@ -19,6 +19,8 @@ import { Logo } from '../../share/constants/media';
 import ApiService from '../../services/api';
 import apiUrls from '../../services/apiUrls';
 
+import { useTranslation } from 'react-i18next';
+
 import { useAppDispatch } from '../../share/hooks/useAppSelector';
 import { loaderstate } from '../../auth/redux/authSlice';
 import { useAppColors } from '../../share/constants/color';
@@ -42,6 +44,7 @@ const AllArtistScreen = () => {
     const navigation = useNavigation<any>();
     const color = useAppColors();
     const dispatch = useAppDispatch();
+    const { t } = useTranslation();
 
     const [artists, setArtists] = useState<Artist[]>([]);
     const [searchText, setSearchText] = useState('');
@@ -262,6 +265,7 @@ const AllArtistScreen = () => {
      */
     const renderFilter = (item: FilterType) => {
         const isSelected = selectedFilter === item;
+        const label = t(`Home.${item}`);
 
         return (
             <TouchableOpacity
@@ -287,7 +291,7 @@ const AllArtistScreen = () => {
                             fontSize={12}
                             fontWeight="500"
                             fontFamily={Inter.medium}>
-                            {item}
+                            {label}
                         </AppText>
                     </LinearGradient>
                 ) : (
@@ -297,7 +301,7 @@ const AllArtistScreen = () => {
                             fontSize={12}
                             fontWeight="500"
                             fontFamily={Inter.medium}>
-                            {item}
+                            {label}
                         </AppText>
                     </View>
                 )}

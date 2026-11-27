@@ -11,7 +11,12 @@
     "Confirm": "Confirm",
     "Delete": "Delete",
     "save": "Save",
-    "Pleasewait": "Please wait..."
+    "Pleasewait": "Please wait...",
+    "No": "No",
+    "yes": "yes",
+    "OR": "OR",
+    "Warning": "Warning",
+    "Info": "Info"
   },
   "auth": {
     "login": {
@@ -34,7 +39,8 @@
       "encore": "encore?",
       "Email": "Email",
       "Password": "Password",
-      "Confir mpassword": "Confirm password"
+      "Confir mpassword": "Confirm password",
+      "ContinuewithGoogle": "Continue with Google"
     },
     "signup": {
       "title": "Create Account",
@@ -48,7 +54,8 @@
       "createAccount": "Sign Up",
       "successTitle": "Success",
       "successMessage": "Account created successfully",
-      "failed": "Signup failed"
+      "failed": "Signup failed",
+      "CreateYouraccount": "Create Your account"
     },
     "social": {
       "continueWithGoogle": "Continue with Google",
@@ -62,7 +69,9 @@
       "emailAddress": "Email Address",
       "enterEmail": "Enter Email",
       "sendResetLink": "Send reset link",
-      "backToLogin": "Back to Login"
+      "backToLogin": "Back to Login",
+      "Enteryouremailaddresstoresetpassword": "Enter your email address to reset password.",
+      "EnterYourRegisterEmail": "Enter Your Register Email"
     },
     "otp": {
       "title": "Verify Your Identity",
@@ -147,17 +156,34 @@
     "selectedartistallsongs": "Selected Artist Songs",
     "recordedsongs": "Recorded Songs",
     "popularsongs": "Popular Songs",
-    "publicommunityfeed": "KarKab Community Feed",
+    "publicommunityfeed": "Karkab Community",
     "Readysingtoday": "Ready to sing today",
     "Songs": "Songs",
-    "Discoverthousandsof": "Discover thousands of",
+    "Discoverthousandsof": "Discover of",
     "Sudanesesongs": "Sudanese songs",
     "Yourrecordedshowhere": "Your recorded performance show here",
     "RecentlyPlayed": "Recently Played",
     "Artists": "Artists",
     "BrowseCollections": "Browse Collections",
     "AllRecordings": "All Recordings",
-    "Searchrecordings": "Search recordings..."
+    "Searchrecordings": "Search recordings...",
+    "Latest": "Latest",
+    "Popular": "Popular",
+    "A-Z": "A-Z",
+    "listener": "listener",
+    "Notifications": "Notifications",
+    "Stayupdatedkaraokejourney": "Stay updated with your karaoke journey",
+    "RecentNotifications": "Recent Notifications",
+    "unreadnotifications": "unread notifications",
+    "Markallasread": "Mark all as read",
+    "MoodsVibes": "Moods & Vibes",
+    "Exploreplayliststhatmatchyour": "Explore playlists that match your",
+    "feelings": "feelings",
+    "Searchcategories": "Search categories...",
+    "Noresultsfound": "No results found",
+    "Noitemsfound": "No items found",
+    "Nomatchesfor": "No matches for",
+    "Therearenoitemstodisplayrightnow": "There are no items to display right now."
   },
   "Search": {
     "whatwouldtosingtoday?": "What would you like to sing today?",
@@ -168,7 +194,7 @@
     "NoTrendingSongs": "No Trending Songs",
     "Trendingwilappeasoon.": "Trending songs will appear here soon.",
     "Songcategory": "Song Category",
-    "DiscovertimelessSudanesecollections": "Discover timeless Sudanese collections",
+    "DiscovertimelessSudanesecollections": "Timeless Sudanese collections",
     "ClassicPlaylists": "Classic Playlists",
     "Explorecuratedcollections": "Explore curated collections",
     "NoPlaylistsFound": "No Playlists Found",
@@ -223,7 +249,10 @@
     "Sort": "Sort",
     "Loadingmorsongs": "Loading more songs...",
     "Sing": "Sing",
-    "KaraokeSessions": "Karaoke Sessions"
+    "KaraokeSessions": "Karaoke Sessions",
+    "CommunityKaraokeSessions": "Community Karaoke Sessions",
+    "TotalkaraokestartedbytheKarkabcommunity": "Total karaoke sessions started by the Karkab community.",
+    "Gotit": "Got it"
   },
   "Player": {
     "Nowplaying": "Now playing",
@@ -235,10 +264,11 @@
     "Lyricsnotavailableforthissong": "Lyrics not available for this song.",
     "Singthissong": "Sing this song",
     "Prepareinstrumentalandlyrics": "Prepare instrumental and lyrics",
-    "Editprofile": "Edit profile"
+    "Editprofile": "Edit profile",
+    "characters": "characters"
   },
   "Profile": {
-    "Myrecordings": "My recordings",
+    "Myrecordings": "My Recordings",
     "Myplaylists": "My playlists",
     "Recentrecordings": "Recent recordings",
     "Norecordingsfound": "No recordings found",
@@ -250,6 +280,7 @@
     "Permissions": "Permissions",
     "AboutKarkab": "About Karkab",
     "Termsprivacy": "Terms & privacy",
+    "TermConditions": "Terms & Conditions",
     "Logout": "Log out",
     "Weareheretohelpyou": "We are here to help you",
     "Howcanwehelp": "How can we help?",
@@ -278,7 +309,29 @@
     "Create": "Create",
     "AddSongs": "Add Songs",
     "songsinthisplaylist": "songs in this playlist",
-    "PlayAll": "Play All"
+    "PlayAll": "Play All",
+    "ManageProfile": "Manage Profile",
+    "Updateyourprofileinformation": "Update your profile information",
+    "ChangeProfilePhoto": "Change Profile Photo",
+    "BasicInformation": "Basic Information",
+    "DisplayName": "Display Name",
+    "Enteryourname": "Enter your name",
+    "Username": "Username",
+    "Bio": "Bio",
+    "Tellusaboutyourself": "Tell us about yourself",
+    "PersonalInformation": "Personal Information",
+    "Gender": "Gender",
+    "DateofBirth": "Date of Birth",
+    "AccountInformation": "Account Information",
+    "MemberSince": "Member Since",
+    "Yourpersonalinformatioisprivateandyourprivacysettings": "Your personal information is private and will only be visible according to your privacy settings.",
+    "SaveChanges": "Save Changes",
+    "Saving": "Saving...",
+    "Done": "Done",
+    "RemoveProfilePhoto": "Remove Profile Photo",
+    "Choosewhichdocumentyouwanttoview": "Choose which document you want to view.",
+    "UserLogout": "User Logout",
+    "Areyousureyoutologout": "Are you sure you want to logout?"
   },
   "SongAction": {
     "AddtoFavorite": "Add to Favorite",
@@ -292,7 +345,29 @@
     "Remove": "Remove",
     "Rename": "Rename",
     "RenameRecording": "Rename Recording",
-    "RecordingTitle": "Recording Title *"
+    "RecordingTitle": "Recording Title *",
+    "EditPlaylist": "Edit Playlist",
+    "PlaylistName": "Playlist Name",
+    "Enterplaylistname": "Enter playlist name",
+    "Addadescription": "Add a description",
+    "Changenameordescription": "Change name or description",
+    "PlayPlaylist": "Play Playlist",
+    "Startplayingallsongs": "Start playing all songs",
+    "MovetoTop": "Move to Top",
+    "Placethiplaylisthebeginning": "Place this playlist at the beginning",
+    "DeletePlaylist": "Delete Playlist",
+    "Removethisplaylist": "Remove this playlist",
+    "songs": "songs",
+    "NoPlaylistsYet": "No Playlists Yet",
+    "Createyourfirstplaylistandkeepsongstogether": "Create your first playlist and keep all your favorite songs together.",
+    "Reorder": "Reorder",
+    "Pause": "Pause",
+    "playlists": "playlists",
+    "Unabletoloadplaylists": "Unable to load playlists.",
+    "Unabletoaddsong": "Unable to add song.",
+    "Songaddedtoplaylistsuccessfully": "Song added to playlist successfully.",
+    "Pleaseenteraplaylistname": "Please enter a playlist name.",
+    "Unabletocreateplaylist": "Unable to create playlist."
   },
   "Recording": {
     "StudioRecording": "Studio Recording",
@@ -323,7 +398,16 @@
     "Private": "Private",
     "Public": "Public",
     "Enteralbumname": "Enter album name",
-    "Entertitle": "Enter title"
+    "Entertitle": "Enter title",
+    "Singing": "Singing",
+    "Instrumental": "Instrumental",
+    "Acapella": "Acapella",
+    "Recording": "Recording",
+    "Headphones": "Headphones",
+    "Justnow": "Just now",
+    "mago": "m ago",
+    "hago": "h ago",
+    "dago": "d ago"
   },
   "BottomTab": {
     "Home": "Home",

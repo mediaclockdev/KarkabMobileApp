@@ -8,6 +8,8 @@ import {
   Text,
   Platform,
   I18nManager,
+  Modal,
+  TouchableWithoutFeedback,
 } from 'react-native'
 
 import AppText from '../components/AppText'
@@ -45,6 +47,7 @@ const Header: React.FC<HeaderProps> = ({
   const { t } = useTranslation();
   const { unreadCount } = useNotificationCount();
   const [profiledetailcount, setProfileDetailCount] = useState('')
+  const [tooltipVisible, setTooltipVisible] = useState(false);
   const fetchProfileData = async () => {
     try {
 
@@ -123,9 +126,9 @@ const Header: React.FC<HeaderProps> = ({
             <TouchableOpacity
               onPress={backpress}
               style={{
-                marginRight: I18nManager.isRTL ? 0 : 20,
+                marginRight: I18nManager.isRTL ? 20 : 20,
                 marginLeft: I18nManager.isRTL ? 20 : 0,
-                transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }],
+                //transform: [{ scaleX: I18nManager.isRTL ? -1 : 1 }],
               }}
             >
               <AppImage
@@ -182,28 +185,46 @@ const Header: React.FC<HeaderProps> = ({
             }
 
           </View>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 5 }}>
 
 
             <AppText
               fontSize={16}
-              color={headername == 'Search' ? '#FFF195' : '#FC6101'}
-              marginTop={5}
+              color={headername == t('BottomTab.Library') ? '#FFFF' : '#FC6101'}
+
               fontFamily={Inter.regular}
               style={{ alignItems: 'flex-start', alignSelf: 'flex-start' }}
             >
               {headertitle}
             </AppText>
             {headername == t('BottomTab.Library') ?
-              <AppText
-                fontSize={16}
-                color={'#ffff'}
-                marginTop={5}
-                fontFamily={Inter.bold}
-                style={{ alignItems: 'flex-start', alignSelf: 'flex-start' }}
-              >
-                {formatCount(profiledetailcount)}
-              </AppText> : null}
+              <View style={{ flexDirection: 'row', gap: 5 }}>
+
+                <AppText
+                  fontSize={16}
+                  color={'#FC6101'}
+
+                  fontFamily={Inter.bold}
+                  style={{ alignItems: 'flex-start', alignSelf: 'flex-start' }}
+                >
+                  {formatCount(profiledetailcount)}
+                </AppText>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => setTooltipVisible(true)}
+                  style={{ marginTop: 1.5 }}
+                >
+                  <AppImage
+                    source={Logo.infoicon}
+                    height={16}
+                    width={16}
+                    tintColor="#FFF"
+                    style={{ transform: [{ rotate: '180deg' }] }}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              : null}
           </View>
         </View>
 
@@ -475,6 +496,55 @@ const Header: React.FC<HeaderProps> = ({
         </View>
 
       </View>
+      <Modal
+        visible={tooltipVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setTooltipVisible(false)}
+      >
+        <TouchableWithoutFeedback
+          onPress={() => setTooltipVisible(false)}
+        >
+          <View style={styles.tooltipOverlay}>
+            <TouchableWithoutFeedback>
+              <View style={styles.tooltipBox}>
+                <View style={styles.tooltipArrow} />
+
+                <Text style={styles.tooltipTitle}>
+                  {t('Library.CommunityKaraokeSessions')}
+                </Text>
+
+                <Text style={styles.tooltipMessage}>
+
+                  {t('Library.TotalkaraokestartedbytheKarkabcommunity')}
+
+                </Text>
+
+                <Text style={styles.tooltipCount}>
+                  {formatCount(profiledetailcount)}
+                </Text>
+
+                <TouchableOpacity
+                  onPress={() => setTooltipVisible(false)}
+                  style={styles.tooltipButton}
+                >
+                  <LinearGradient
+                    colors={['#FF741D', '#E52B8D', '#9A16F5']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={{ height: '100%', width: '100%', borderRadius: 8, justifyContent: 'center', alignItems: 'center' }}
+                  >
+                    <Text style={styles.tooltipButtonText}>
+                      {t('Library.Gotit')}
+                    </Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </View>
   )
 }
@@ -521,5 +591,72 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     resizeMode: 'contain',
+  },
+  tooltipOverlay: {
+    flex: 1,
+    // backgroundColor: 'rgba(0,0,0,0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 30,
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 190 : 160
+  },
+
+  tooltipBox: {
+    width: '98%',
+    backgroundColor: '#252525',
+    borderRadius: 15,
+    padding: 20,
+    alignItems: 'center',
+    elevation: 10,
+    borderWidth: 1,
+    borderColor: '#444',
+  },
+
+  tooltipArrow: {
+    position: 'absolute',
+    top: -8,
+    width: 16,
+    height: 16,
+    backgroundColor: '#252525',
+    transform: [{ rotate: '45deg' }],
+  },
+
+  tooltipTitle: {
+    fontSize: 17,
+    fontFamily: Inter.bold,
+    color: '#FFFFFF',
+    marginBottom: 10,
+  },
+
+  tooltipMessage: {
+    fontSize: 13,
+    fontFamily: Inter.regular,
+    color: '#CCCCCC',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+
+  tooltipCount: {
+    fontSize: 24,
+    fontFamily: Inter.bold,
+    color: '#FC6101',
+    marginTop: 12,
+  },
+
+  tooltipButton: {
+    marginTop: 15,
+    backgroundColor: '#FF2D55',
+
+    width: 100,
+    height: 35,
+
+    borderRadius: 8,
+  },
+
+  tooltipButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontFamily: Inter.bold,
   },
 })

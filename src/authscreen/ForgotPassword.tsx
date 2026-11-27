@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   View,
   Platform,
-  Dimensions,
   Alert,
   ActivityIndicator,
 } from "react-native";
@@ -31,7 +30,7 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
-  const { t } = useTranslation("ar");
+  const { t } = useTranslation();
 
   const validateEmail = () => {
     setEmailError("");
@@ -113,10 +112,6 @@ export default function ForgotPassword() {
       source={Logo.loginbackground}
       resizeMode="stretch"
       style={styles.banner}
-      imageStyle={{
-        width: Dimensions.get("window").width + 20,
-        height: Dimensions.get("window").height,
-      }}
       tintColor={colors.darkbackround}
     >
       <KeyboardAwareScrollView
@@ -182,7 +177,7 @@ export default function ForgotPassword() {
             fontFamily={Inter.semibold}
           //   style={{ marginRight: 6 }}
           >
-            Forgot
+            {t('auth.forgotPassword.title')} ?
           </AppText>
 
           {/* <AppImage
@@ -193,14 +188,14 @@ export default function ForgotPassword() {
             style={{ marginTop: 1.5 }}
           /> */}
 
-          <AppText
+          {/* <AppText
             color={colors.darkthemetext}
             fontSize={28}
             fontFamily={Inter.semibold}
           //   style={{ marginRight: 6 }}
           >
-            Password?
-          </AppText>
+           
+          </AppText> */}
         </View>
 
 
@@ -212,7 +207,8 @@ export default function ForgotPassword() {
           textAlign="center"
         >
           {/* {t("No worries ! Enter your email address and we’ll")} */}
-          Enter your email address to reset password.
+          {t('auth.forgotPassword.Enteryouremailaddresstoresetpassword')}
+
         </AppText>
 
         {/* <AppText
@@ -233,7 +229,7 @@ export default function ForgotPassword() {
             textAlign="left"
             marginBottom={10}
           >
-            {t("Email")}
+            {t("auth.login.Email")}
           </AppText>
         </View>
 
@@ -251,11 +247,11 @@ export default function ForgotPassword() {
           <TextInput
             value={email}
             onChangeText={setEmail}
-            placeholder={t("Enter Your Register Email")}
+            placeholder={t("auth.forgotPassword.EnterYourRegisterEmail")}
             placeholderTextColor="#B4B1AD"
             keyboardType="email-address"
             autoCapitalize="none"
-            textAlign="left"
+            // textAlign="left"
             style={[
               styles.input,
               {
@@ -310,7 +306,7 @@ export default function ForgotPassword() {
                   fontFamily={Inter.regular}
                   style={{ flex: 1, textAlign: 'center' }}
                 >
-                  {t("Send reset link")}
+                  {t("auth.forgotPassword.sendResetLink")}
                 </AppText>
 
                 <AppImage
@@ -334,7 +330,7 @@ export default function ForgotPassword() {
           fontFamily={Inter.regular}
           marginVertical={20}
         >
-          {t("or")}
+          {t("common.OR")}
         </AppText>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -347,7 +343,7 @@ export default function ForgotPassword() {
             fontSize={14}
             fontFamily={Inter.regular}
           >
-            {t("Back to Login")}
+            {t("auth.forgotPassword.backToLogin")}
           </AppText>
         </TouchableOpacity>
       </KeyboardAwareScrollView>

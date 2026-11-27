@@ -155,7 +155,7 @@ const ContactUsScreen = () => {
                     {/* Contact form */}
                     <View style={styles.formCard}>
                         <AppText style={styles.sectionTitle}>
-                            Sendusamessage
+
                             {t('Profile.Sendusamessage')}
                         </AppText>
 
@@ -191,7 +191,7 @@ const ContactUsScreen = () => {
                         />
 
                         <AppText style={styles.characterCount}>
-                            {description.length}/2000 characters
+                            {description.length}/2000 {t('Player.characters')}
                         </AppText>
 
                         <TouchableOpacity
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
 
     headerSubtitle: {
         color: '#FA6144',
-        fontSize: 12,
+        fontSize: 16,
         fontFamily: Inter.regular,
         marginTop: 4,
     },

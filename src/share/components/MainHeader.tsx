@@ -119,7 +119,7 @@ const MainHeader: React.FC<MainHeaderProps> = ({
                 : ''}
             </AppText>
             <AppText
-              fontSize={12}
+              fontSize={16}
               color={'#FC6101'}
               fontFamily={Inter.regular}
               marginTop={5}
