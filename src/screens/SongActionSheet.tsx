@@ -939,25 +939,7 @@ const SongActionSheet = ({
 
 
     const actions: SongAction[] = [
-        {
-            id: 'favorite',
-            title:
-                (song?.is_favorite ?? song?.is_favorite) === true
-                    ? t('SongAction.RemovefromFavorite')
-                    : t('SongAction.AddtoFavorite'),
-            icon: Images.star1,
-            danger: (song?.is_favorite ?? song?.isfavorate) === true,
-            onPress: () => {
-                if (song?.id) {
-                    const isFavorite = Boolean(
-                        song?.is_favorite ?? song?.isfavorate,
-                    );
-                    handleAddtofav(song.id, isFavorite);
-                } else {
-                    closeSheet();
-                }
-            },
-        },
+
         {
             id: 'playlist',
 
@@ -970,33 +952,51 @@ const SongActionSheet = ({
         },
         ...(
             !song?.recording_url
-                ? [
-
-                    {
-                        id: 'like',
-                        title: t('SongAction.Like'),
-                        icon: Banner.filllike,
-                        onPress: () => {
-                            if (song?.id) {
-                                handleLikeDislike(song.id, 'like');
-                            } else {
-                                closeSheet();
-                            }
-                        },
+                ? [{
+                    id: 'favorite',
+                    title:
+                        (song?.is_favorite ?? song?.is_favorite) === true
+                            ? t('SongAction.RemovefromFavorite')
+                            : t('SongAction.AddtoFavorite'),
+                    icon: Images.star1,
+                    danger: (song?.is_favorite ?? song?.isfavorate) === true,
+                    onPress: () => {
+                        if (song?.id) {
+                            const isFavorite = Boolean(
+                                song?.is_favorite ?? song?.isfavorate,
+                            );
+                            handleAddtofav(song.id, isFavorite);
+                        } else {
+                            closeSheet();
+                        }
                     },
-                    {
-                        id: 'dislike',
+                },
 
-                        title: t('SongAction.Dislike'),
-                        icon: Images.like,
-                        onPress: () => {
-                            if (song?.id) {
-                                handleLikeDislike(song.id, 'dislike');
-                            } else {
-                                closeSheet();
-                            }
-                        },
-                    }
+                {
+                    id: 'like',
+                    title: t('SongAction.Like'),
+                    icon: Banner.filllike,
+                    onPress: () => {
+                        if (song?.id) {
+                            handleLikeDislike(song.id, 'like');
+                        } else {
+                            closeSheet();
+                        }
+                    },
+                },
+                {
+                    id: 'dislike',
+
+                    title: t('SongAction.Dislike'),
+                    icon: Images.like,
+                    onPress: () => {
+                        if (song?.id) {
+                            handleLikeDislike(song.id, 'dislike');
+                        } else {
+                            closeSheet();
+                        }
+                    },
+                }
                 ]
                 : [])
         ,
