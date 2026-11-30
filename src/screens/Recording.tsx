@@ -3409,6 +3409,17 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
     setRecordingName(`${data?.title || 'Freestyle Recording'}`);
   }, [data]);
 
+
+
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(setHideMiniPlayer(true));
+      return () => {
+        dispatch(setHideMiniPlayer(false));
+      };
+    }, [dispatch])
+  );
+
   // Refresh session when coming to this screen & clean up when leaving
   useFocusEffect(
     useCallback(() => {
@@ -4172,83 +4183,340 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
   // ── Upload Recording ───────────────────────────────────────────────────────
   const generateSongId = () => `${Date.now()}-${Math.floor(Math.random() * 1000)}-SONG`;
 
+  // const uploadRecording = async () => {
+  //   if (!path || isUploading) return;
+  //   if (isUploading) return;
+  //   if (!title.trim()) { setErrorMessage('Please enter a song title'); return; }
+  //   if (!albumName.trim()) { setErrorMessage('Please enter an album name'); return; }
+  //   // if (!albumPicture?.uri) { setErrorMessage('Please select an album picture'); return; }
+  //   console.log(albumPicture?.uri)
+  //   try {
+  //     setIsUploading(true);
+  //     const formData = new FormData();
+  //     const songId = data?.id ? String(data.id) : data?.song_id ? String(data.song_id) : generateSongId();
+
+  //     formData.append('song_id', songId);
+  //     formData.append('status', status || 'private');
+  //     formData.append('album_name', albumName.trim());
+  //     formData.append('title', title.trim());
+  //     formData.append('is_headphone', isHeadphoneConnected ? 'yes' : 'no');
+  //     formData.append('noise_cancellation', noiseCancelEnabled ? 'true' : 'false');
+  //     formData.append('duration', recordTime ? recordTime.slice(0, 5) : '00:00');
+
+  //     formData.append('recordingFile', {
+  //       uri: Platform.OS === 'android' ? path : path.replace('file://', ''),
+  //       type: 'audio/mp3',
+  //       name: 'recording.mp3',
+  //     } as any);
+
+  //     if (instrumentalUrl) {
+  //       formData.append('instrumental_url', instrumentalUrl);
+  //       formData.append('instrumental_offset_ms', String(instrumentalOffsetMsRef.current));
+  //       formData.append('mix_audio', 'true');
+  //     } else {
+  //       formData.append('mix_audio', 'false');
+  //     }
+  //     if (albumPicture?.uri) {
+  //       formData.append('album_picture', {
+  //         uri: Platform.OS === 'android' ? albumPicture.uri : albumPicture.uri.replace('file://', ''),
+  //         type: albumPicture.type || 'image/jpeg',
+  //         name: albumPicture.name || 'album_picture.jpg',
+  //       } as any);
+  //     }
+
+
+
+  //     const response: any = await ApiService.post(apiUrls.uploadrecording, formData, {
+  //       headers: { 'Content-Type': 'multipart/form-data' },
+  //     });
+
+  //     if (response?.data?.success) {
+  //       setSaved(true);
+  //       setSaveModalVisible(false);
+  //       setTitle('');
+  //       setAlbumName('');
+  //       setAlbumPicture(null);
+  //       setErrorMessage(null)
+  //       if (response.data.recording_url) setPath(response.data.recording_url);
+
+  //       if (
+  //         status != 'private'
+  //       ) {
+  //         dispatch(showToast({ visible: true, message: t('Request submitted. Awaiting admin approval to publish your song') || 'تم حفظ التسجيل بنجاح.', type: 'success' }));
+  //       }
+  //       else {
+
+
+  //         dispatch(showToast({ visible: true, message: t('Recording saved successfully.') || 'تم حفظ التسجيل بنجاح.', type: 'success' }));
+  //       }
+  //     } else {
+  //       console.log(response)
+  //       setErrorMessage(response?.data?.message || 'Recording upload failed.');
+  //     }
+  //   } catch (error: any) {
+  //     console.log(error)
+  //     setErrorMessage(error?.response?.data?.message || 'Recording upload failed.');
+  //   } finally {
+  //     setIsUploading(false);
+  //   }
+  // };
+
+
+
+
+
   const uploadRecording = async () => {
-    if (!path || isUploading) return;
+
     if (isUploading) return;
-    if (!title.trim()) { setErrorMessage('Please enter a song title'); return; }
-    if (!albumName.trim()) { setErrorMessage('Please enter an album name'); return; }
-    // if (!albumPicture?.uri) { setErrorMessage('Please select an album picture'); return; }
-    console.log(albumPicture?.uri)
+
+    if (!path) {
+
+      setErrorMessage('Please record a song before uploading.');
+
+      return;
+
+    }
+
+    const songTitle = title.trim();
+
+    const songAlbum = albumName.trim();
+
+    if (!songTitle) {
+
+      setErrorMessage('Please enter a song title');
+
+      return;
+
+    }
+
+    if (!songAlbum) {
+
+      setErrorMessage('Please enter an album name');
+
+      return;
+
+    }
+
+    // A new file upload needs the recording stored on the device.
+
+    if (/^https?:\/\//i.test(path)) {
+
+      setErrorMessage('The local recording is unavailable for upload.');
+
+      return;
+
+    }
+
+    // Preserve file:// and content:// URIs. Add file:// to bare absolute paths.
+
+    const toUploadUri = (uri: string) =>
+
+      uri.startsWith('/') ? `file://${uri}` : uri;
+
+    const recordingUri = toUploadUri(path);
+
+    const recordingPath = recordingUri.split(/[?#]/)[0];
+
+    const fileName = recordingPath.split('/').pop() || 'recording';
+
+    const extension = fileName.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+
+    const audioTypes: Record<string, string> = {
+
+      m4a: 'audio/mp4',
+
+      mp4: 'audio/mp4',
+
+      aac: 'audio/aac',
+
+      mp3: 'audio/mpeg',
+
+      wav: 'audio/wav',
+
+      '3gp': 'audio/3gpp',
+
+      ogg: 'audio/ogg',
+
+      caf: 'audio/x-caf',
+
+    };
+
+    // Some content:// URIs hide the original filename and format.
+
+    const audioType = audioTypes[extension ?? ''] || 'application/octet-stream';
+
+    const startedAt = Date.now();
+
     try {
+
       setIsUploading(true);
+
+      setErrorMessage(null);
+
       const formData = new FormData();
-      const songId = data?.id ? String(data.id) : data?.song_id ? String(data.song_id) : generateSongId();
+
+      const songId = String(data?.id ?? data?.song_id ?? generateSongId());
 
       formData.append('song_id', songId);
+
       formData.append('status', status || 'private');
-      formData.append('album_name', albumName.trim());
-      formData.append('title', title.trim());
+
+      formData.append('album_name', songAlbum);
+
+      formData.append('title', songTitle);
+
       formData.append('is_headphone', isHeadphoneConnected ? 'yes' : 'no');
+
       formData.append('noise_cancellation', noiseCancelEnabled ? 'true' : 'false');
+
       formData.append('duration', recordTime ? recordTime.slice(0, 5) : '00:00');
 
       formData.append('recordingFile', {
-        uri: Platform.OS === 'android' ? path : path.replace('file://', ''),
-        type: 'audio/mp3',
-        name: 'recording.mp3',
+
+        uri: recordingUri,
+
+        type: audioType,
+
+        name: fileName,
+
       } as any);
 
+      formData.append('mix_audio', instrumentalUrl ? 'true' : 'false');
+
       if (instrumentalUrl) {
+
         formData.append('instrumental_url', instrumentalUrl);
-        formData.append('instrumental_offset_ms', String(instrumentalOffsetMsRef.current));
-        formData.append('mix_audio', 'true');
-      } else {
-        formData.append('mix_audio', 'false');
+
+        formData.append(
+
+          'instrumental_offset_ms',
+
+          String(instrumentalOffsetMsRef.current),
+
+        );
+
       }
+
       if (albumPicture?.uri) {
+
         formData.append('album_picture', {
-          uri: Platform.OS === 'android' ? albumPicture.uri : albumPicture.uri.replace('file://', ''),
+
+          uri: toUploadUri(albumPicture.uri),
+
           type: albumPicture.type || 'image/jpeg',
+
           name: albumPicture.name || 'album_picture.jpg',
+
         } as any);
+
       }
 
+      console.log('Recording upload input', {
 
+        platform: Platform.OS,
 
-      const response: any = await ApiService.post(apiUrls.uploadrecording, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        recordingUri: recordingPath,
+
+        fileName,
+
+        audioType,
+
+        hasAlbumPicture: !!albumPicture?.uri,
+
+        hasInstrumental: !!instrumentalUrl,
+
+        recordTime,
+
       });
 
-      if (response?.data?.success) {
-        setSaved(true);
-        setSaveModalVisible(false);
-        setTitle('');
-        setAlbumName('');
-        setAlbumPicture(null);
-        setErrorMessage(null)
-        if (response.data.recording_url) setPath(response.data.recording_url);
+      const response: any = await ApiService.post(
 
-        if (
-          status != 'private'
-        ) {
-          dispatch(showToast({ visible: true, message: t('Request submitted. Awaiting admin approval to publish your song') || 'تم حفظ التسجيل بنجاح.', type: 'success' }));
-        }
-        else {
+        apiUrls.uploadrecording,
 
+        formData,
 
-          dispatch(showToast({ visible: true, message: t('Recording saved successfully.') || 'تم حفظ التسجيل بنجاح.', type: 'success' }));
-        }
-      } else {
-        console.log(response)
+        {
+
+          headers: { 'Content-Type': 'multipart/form-data' },
+
+        },
+
+      );
+
+      if (!response?.data?.success) {
+
+        console.log('Recording upload rejected', {
+
+          status: response?.status,
+
+          message: response?.data?.message,
+
+        });
+
         setErrorMessage(response?.data?.message || 'Recording upload failed.');
+
+        return;
+
       }
+
+      setSaved(true);
+
+      setSaveModalVisible(false);
+
+      setTitle('');
+
+      setAlbumName('');
+
+      setAlbumPicture(null);
+
+      // Keep `path` pointing to the local file for subsequent uploads.
+
+      const message =
+
+        (status || 'private') === 'private'
+
+          ? t('Recording saved successfully.')
+
+          : t('Request submitted. Awaiting admin approval to publish your song');
+
+      dispatch(showToast({ visible: true, message, type: 'success' }));
+
     } catch (error: any) {
-      console.log(error)
-      setErrorMessage(error?.response?.data?.message || 'Recording upload failed.');
+
+      console.log('Recording upload error', {
+
+        platform: Platform.OS,
+
+        elapsedMs: Date.now() - startedAt,
+
+        message: error?.message,
+
+        code: error?.code,
+
+        status: error?.response?.status,
+
+        responseMessage: error?.response?.data?.message,
+
+      });
+
+      setErrorMessage(
+
+        error?.response?.data?.message ||
+
+        error?.message ||
+
+        'Recording upload failed.',
+
+      );
+
     } finally {
+
       setIsUploading(false);
+
     }
+
   };
+
 
   const handleDiscardRecording = () => {
     Alert.alert(
@@ -4329,7 +4597,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
           {noiseCancelEnabled && (
             <View style={[S.badge, S.headphoneBadge]}>
               <Text style={{ fontSize: 9 }}>🔇</Text>
-              <Text style={S.headphoneBadgeText}>Noise Cancel</Text>
+              <Text style={S.headphoneBadgeText}>{t('Recording.NoiseCancel')}</Text>
             </View>
           )}
         </View>
@@ -4407,13 +4675,13 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
           <Text style={S.emptyLyricsIcon}>♪</Text>
           <Text style={S.emptyLyricsTitle}>
             {instrumentalUrl
-              ? 'Instrumental Only'
-              : 'Acapella Vocal Recording'}
+              ? t('Recording.InstrumentalOnly')
+              : t('Recording.AcapellaVocalRecording')}
           </Text>
           <Text style={S.emptyLyricsSubtitle}>
             {instrumentalUrl
-              ? 'Enjoy the backing music and sing freely!'
-              : 'Sing your melody with pure vocals and rhythm.'}
+              ? t('Recording.EnjoyBackingMusic')
+              : t('Recording.SingYourMelody')}
           </Text>
         </View>
       );
@@ -4552,7 +4820,9 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
             ]}
           >
             <Text style={[S.autoScrollText, noiseCancelEnabled && { color: '#FC6027' }]}>
-              {noiseCancelEnabled ? '🔇 Voice Isolation: On' : '🎙️ Voice Isolation: Off'}
+              {noiseCancelEnabled
+                ? `🔇 ${t('Recording.VoiceIsolationOn')}`
+                : `🎙️ ${t('Recording.VoiceIsolationOff')}`}
             </Text>
           </TouchableOpacity>
         </View>
@@ -4632,11 +4902,11 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
                 <Text style={S.pauseButtonText}>
                   {isPauseLoading
                     ? isPaused
-                      ? 'Resuming...'
-                      : 'Pausing...'
+                      ? t('Recording.Resume') + '...'
+                      : t('Recording.Pause') + '...'
                     : isPaused
-                      ? 'Resume'
-                      : 'Pause'}
+                      ? t('Recording.Resume')
+                      : t('Recording.Pause')}
                 </Text>
               </TouchableOpacity>
               {/* Finish Button */}
@@ -4652,7 +4922,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
                   style={S.finishButtonGradient}
                 >
                   <View style={S.stopSquareIcon} />
-                  <Text style={S.finishButtonText}>Finish</Text>
+                  <Text style={S.finishButtonText}>{t('Recording.Finish')}</Text>
                 </LinearGradient>
               </TouchableOpacity>
             </>
@@ -4703,7 +4973,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
             <TouchableOpacity onPress={handleBack} style={S.headerIconBtn}>
               <AppImage source={Images.leftarrow} width={8} height={16} tintColor="#FFFFFF" />
             </TouchableOpacity>
-            <Text style={S.headerTitle}>Recording review</Text>
+            <Text style={S.headerTitle}>{t('Recording.Recordingreview')}</Text>
             <TouchableOpacity
               onPress={() => {
                 dispatch(openSongAction(data));
@@ -4996,7 +5266,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
             >
               <Text style={[S.autoScrollIcon, autoScroll && { color: '#FC6027' }]}>≡</Text>
               <Text style={[S.autoScrollText, autoScroll && { color: '#FC6027' }]}>
-                Auto-scroll {autoScroll ? 'on' : 'off'}
+                {t('Recording.Autoscroll')} {autoScroll ? 'on' : 'off'}
               </Text>
             </TouchableOpacity>
 

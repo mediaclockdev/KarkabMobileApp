@@ -135,7 +135,18 @@ const Library = () => {
 
   useFocusEffect(
     useCallback(() => {
-      loadTabData(activeTabRef.current, 1, false);
+      if (activeTabRef.current !== 'Songs') {
+        setSongdata([]);
+      }
+      activeTabRef.current = 'Songs';
+      setSelectedTab('Songs');
+      setIsRecentlyPlayedSorted(false);
+      setPage(1);
+      setHasMore(true);
+      setSearchText('');
+      setVisible(true);
+      setLoadingMore(false);
+      loadTabData('Songs', 1, false);
     }, [])
   );
 
@@ -499,6 +510,14 @@ const Library = () => {
     }
 
     return [...list].sort((a, b) => {
+      if (selectedTab === 'My Recordings') {
+        const timeA = a?.created_at ? new Date(a.created_at).getTime() : 0;
+        const timeB = b?.created_at ? new Date(b.created_at).getTime() : 0;
+        const safeA = Number.isNaN(timeA) ? 0 : timeA;
+        const safeB = Number.isNaN(timeB) ? 0 : timeB;
+        return sortOrder === 'asc' ? safeB - safeA : safeA - safeB;
+      }
+
       const comparison = normalizeText(a?.title).localeCompare(
         normalizeText(b?.title),
         ['ar', 'en'],

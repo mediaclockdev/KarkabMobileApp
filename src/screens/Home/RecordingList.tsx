@@ -9,7 +9,6 @@ import {
     TextInput,
     Dimensions,
 } from 'react-native';
-
 import AppImage from '../../share/components/AppImage';
 import { BottomIcons, Images, Logo } from '../../share/constants/media';
 import { Inter } from '../../share/constants/fonts';
@@ -172,12 +171,14 @@ export default function RecordingList() {
             );
         })
         .sort((a: any, b: any) => {
-            const dateA = new Date(a?.updated_at || 0).getTime();
-            const dateB = new Date(b?.updated_at || 0).getTime();
+            const dateA = a?.created_at ? new Date(a.created_at).getTime() : 0;
+            const dateB = b?.created_at ? new Date(b.created_at).getTime() : 0;
+            const safeA = Number.isNaN(dateA) ? 0 : dateA;
+            const safeB = Number.isNaN(dateB) ? 0 : dateB;
 
             return sortOrder === 'asc'
-                ? dateA - dateB
-                : dateB - dateA;
+                ? safeB - safeA
+                : safeA - safeB;
         });
 
 

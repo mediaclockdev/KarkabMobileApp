@@ -1286,7 +1286,7 @@ const SongActionSheet = ({
                                 fontSize={17}
                                 fontFamily={Inter.semiBold}
                             >
-                                Add to Playlist
+                                {t('SongAction.AddtoPlaylist')}
                             </AppText>
                             <TouchableOpacity
                                 onPress={() => setPlaylistModalVisible(false)}
@@ -1306,7 +1306,7 @@ const SongActionSheet = ({
                                 fontSize={15}
                                 fontFamily={Inter.medium}
                             >
-                                + Create New Playlist
+                                {t('SongAction.CreateNewPlaylist')}
                             </AppText>
                         </TouchableOpacity>
 
@@ -1356,7 +1356,7 @@ const SongActionSheet = ({
                                                     item.song_count ??
                                                     item.songs ??
                                                     0}{' '}
-                                                songs
+                                                {t('SongAction.songs')}
                                             </AppText>
                                         </View>
                                     </TouchableOpacity>
@@ -1372,7 +1372,7 @@ const SongActionSheet = ({
                                             color="#8F8986"
                                             fontSize={14}
                                         >
-                                            No playlists found.
+                                            {t('SongAction.noplaylistsfound')}
                                         </AppText>
                                     </View>
                                 )}

@@ -367,7 +367,9 @@
     "Unabletoaddsong": "Unable to add song.",
     "Songaddedtoplaylistsuccessfully": "Song added to playlist successfully.",
     "Pleaseenteraplaylistname": "Please enter a playlist name.",
-    "Unabletocreateplaylist": "Unable to create playlist."
+    "Unabletocreateplaylist": "Unable to create playlist.",
+    "CreateNewPlaylist": "+ Create New Playlist",
+    "noplaylistsfound": "No playlists found."
   },
   "Recording": {
     "StudioRecording": "Studio Recording",
@@ -407,7 +409,19 @@
     "Justnow": "Just now",
     "mago": "m ago",
     "hago": "h ago",
-    "dago": "d ago"
+    "dago": "d ago",
+    "VoiceIsolationOn": "Voice Isolation: On",
+    "VoiceIsolationOff": "Voice Isolation: Off",
+    "Autoscroll": "Auto-scroll",
+    "Recordingreview": "Recording review",
+    "Finish": "Finish",
+    "Resume": "Resume",
+    "Pause": "Pause",
+    "InstrumentalOnly": "Instrumental Only",
+    "AcapellaVocalRecording": "Acapella Vocal Recording",
+    "EnjoyBackingMusic": "Enjoy the backing music and sing freely!",
+    "SingYourMelody": "Sing your melody with pure vocals and rhythm.",
+    "NoiseCancel": "Noise Cancel"
   },
   "BottomTab": {
     "Home": "Home",

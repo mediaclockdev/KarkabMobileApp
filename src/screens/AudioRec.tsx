@@ -2387,6 +2387,10 @@ const AudioRec = () => {
   const detailRequestRef = useRef(0);
 
   const autoNextTriggeredRef = useRef(false);
+  const screenLoadingRef = useRef(screenLoading);
+  screenLoadingRef.current = screenLoading;
+  const isRecordingScreenRef = useRef(false);
+  const handleNextRef = useRef<() => Promise<void>>(async () => { });
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
 
 
@@ -2618,6 +2622,19 @@ const AudioRec = () => {
             !isAutoNextingRef.current
           ) {
             restartForRepeatOne();
+          } else if (
+            isRecordingScreenRef.current &&
+            !screenLoadingRef.current &&
+            durSec > 0 &&
+            posSec >= durSec - 0.6 &&
+            !isAutoNextingRef.current &&
+            !autoNextTriggeredRef.current
+          ) {
+            autoNextTriggeredRef.current = true;
+            handleNextRef.current().catch(error => {
+              console.log('Auto next recording error:', error);
+              autoNextTriggeredRef.current = false;
+            });
           }
         }
       } catch (e) {
@@ -3114,6 +3131,7 @@ const AudioRec = () => {
   };
 
   const isRecordingScreen = type == 'recordings' || isRecordingSong(songdetail);
+  isRecordingScreenRef.current = isRecordingScreen;
 
   // Next: preloaded native item → instant; else adjacent API → random song.
   // In shuffle mode: picks a random song from playlistQueue (or loads random song).
@@ -3136,12 +3154,12 @@ const AudioRec = () => {
           console.log('adjacentrecording API response (next):', JSON.stringify(data));
           const nextRec = data?.nextRecording || data?.nextSong || data?.next_recording || data?.next;
           if (data?.success && nextRec?.id) {
-            navigation.setParams({ id: nextRec.id } as any);
             setSongDetail(nextRec);
             prepareLyrics(nextRec);
             setCurrentPosition(0);
             setActiveLyricIndex(0);
             await playSongItem(nextRec);
+            navigation.setParams({ id: nextRec.id } as any);
             return;
           }
         }
@@ -3202,6 +3220,7 @@ const AudioRec = () => {
       }, 500);
     }
   };
+  handleNextRef.current = handleNext;
 
   // Previous: >3s restarts; else native previous; else adjacent API.
   const handlePrevious = async () => {
@@ -3238,13 +3257,10 @@ const AudioRec = () => {
 
   // Reset the guard when the next song starts playing
   useEffect(() => {
-    if (
-      playbackState === PlaybackState.Playing ||
-      (playbackState as any) === 'playing'
-    ) {
+    if (isPlayingActive) {
       autoNextTriggeredRef.current = false;
     }
-  }, [playbackState]);
+  }, [isPlayingActive]);
 
   // Automatically play the next song when the current song finishes
   useEffect(() => {
@@ -3255,7 +3271,6 @@ const AudioRec = () => {
     if (
       !isSongEnded ||
       screenLoading ||
-      isRecordingScreen ||
       autoNextTriggeredRef.current
     ) {
       return;
@@ -3274,7 +3289,7 @@ const AudioRec = () => {
       console.log('Auto next song error:', error);
       autoNextTriggeredRef.current = false;
     });
-  }, [playbackState, screenLoading, isRecordingScreen]);
+  }, [playbackState, screenLoading]);
 
   const toggleRepeatMode = () => {
     const nextMode: RepeatMode =
@@ -3983,8 +3998,9 @@ const AudioRec = () => {
                   }}
                   {...progressPanResponder.panHandlers}
                 >
-                  <View style={styles.scrubberBg} />
+                  <View style={styles.scrubberBg} pointerEvents="none" />
                   <LinearGradient
+                    pointerEvents="none"
                     colors={['#FF6239', '#AF35EB']}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
@@ -3994,6 +4010,7 @@ const AudioRec = () => {
                     ]}
                   />
                   <View
+                    pointerEvents="none"
                     style={[
                       styles.scrubberKnob,
                       {
@@ -4384,6 +4401,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     marginTop: 6,
     marginBottom: 4,
+    direction: 'ltr',
   },
   scrubberHitArea: {
     height: 24,

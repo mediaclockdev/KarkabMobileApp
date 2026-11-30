@@ -219,7 +219,7 @@
     "norecordingfound": "لم يتم العثور على تسجيلات",
     "Karaoke": "كاريوكي",
     "madeyournextgathering": "مُعدّ لتجمّعك القادم",
-    "singnow": "غنِّ غنى",
+    "singnow": "غني الآن",
     "allsongs": "جميع الأغاني",
     "searchsongs,artists...": "ابحث عن الأغاني والفنانين...",
     "VIPpremium": "اشتراك VIP المميز",
@@ -259,7 +259,7 @@
     "LYRICS": "كلمات الأغنية",
     "Lyricsarenotavailablefortherecordedsong": "هذه أغنية سجلها أحد المستخدمين، لذا لا تتوفر لها كلمات. إذا كنت ترغب في عرض كلمات الأغنية أثناء الاستماع، يرجى تشغيل نسخة رسمية من أغنية الفنان بدلاً من ذلك.",
     "Lyricsnotavailableforthissong": "كلمات هذه الأغنية غير متاحة",
-    "Singthissong": "غنِّ هذه الأغنية",
+    "Singthissong": "غَنِّ هذه الأغنية",
     "Prepareinstrumentalandlyrics": "تجهيز الموسيقى وكلمات الأغنية",
     "Editprofile": "تعديل الملف الشخصي",
     "characters": "الأحرف"
@@ -364,7 +364,9 @@
     "Unabletoaddsong": "تعذّرت إضافة الأغنية.",
     "Songaddedtoplaylistsuccessfully": "تمت إضافة الأغنية إلى قائمة التشغيل بنجاح.",
     "Pleaseenteraplaylistname": "يرجى إدخال اسم قائمة التشغيل.",
-    "Unabletocreateplaylist": "تعذّر إنشاء قائمة التشغيل."
+    "Unabletocreateplaylist": "تعذّر إنشاء قائمة التشغيل.",
+    "CreateNewPlaylist": "+ إنشاء قائمة تشغيل جديدة",
+    "noplaylistsfound": "لم يتم العثور على قوائم تشغيل"
   },
   "Recording": {
     "StudioRecording": "تسجيل في الاستوديو",
@@ -404,7 +406,19 @@
     "Justnow": "الآن",
     "mago": "منذ دقائق",
     "hago": "منذ ساعات",
-    "dago": "منذ أيام"
+    "dago": "منذ أيام",
+    "VoiceIsolationOn": "عزل الصوت: تشغيل",
+    "VoiceIsolationOff": "عزل الصوت: إيقاف",
+    "Autoscroll": "التمرير التلقائي",
+    "Recordingreview": "مراجعة التسجيل",
+    "Finish": "إنهاء",
+    "Resume": "استئناف",
+    "Pause": "إيقاف مؤقت",
+    "InstrumentalOnly": "موسيقى بدون غناء",
+    "AcapellaVocalRecording": "تسجيل صوتي بدون موسيقى",
+    "EnjoyBackingMusic": "استمتع بالموسيقى المصاحبة وغنِّ بحرية!",
+    "SingYourMelody": "غنِّ لحنك بصوتك النقي وإيقاعك الخاص.",
+    "NoiseCancel": "إلغاء الضوضاء"
   },
   "BottomTab": {
     "Home": "الرئيسية",

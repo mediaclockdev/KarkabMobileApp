@@ -281,7 +281,7 @@ const SettingScreen = () => {
 
                     <View style={styles.divider} /> */}
 
-                    {renderSettingRow({
+                    {/* {renderSettingRow({
                         icon: Logo.secure,
                         title: t('Profile.Permissions'),
                         onPress: () => {
@@ -292,7 +292,7 @@ const SettingScreen = () => {
                                 text1: 'Coming soon!',
                             });
                         },
-                    })}
+                    })} */}
                 </View>
 
                 {/* Help */}
