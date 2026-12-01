@@ -52,12 +52,11 @@ const AllArtistScreen = () => {
         useState<FilterType>('Latest');
     const [loading, setLoading] = useState(false);
 
-    const route = useRoute();
+     const route = useRoute();
 
-    const { previousScreen } = route.params as {
-        previousScreen?: string;
-    };
-
+const params = route.params as { previousScreen?: string } | undefined;
+const previousScreen = params?.previousScreen;
+    console.log("previousScreen previousScreen", previousScreen)
     /**
      * ---------------------------------------------------------
      * Fetch Artists
@@ -456,13 +455,20 @@ const AllArtistScreen = () => {
         );
     };
 
-    const handleBack = () => {
-        if (previousScreen) {
-            navigation.navigate(previousScreen);
-        } else {
-            navigation.goBack();
-        }
-    };
+
+
+const handleBack = () => {
+  if (previousScreen) {
+    navigation.navigate(previousScreen);
+    return;
+  }
+
+  if (navigation.canGoBack()) {
+    navigation.goBack();
+  }
+};
+
+ 
 
     return (
         <SafeAreaView

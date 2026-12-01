@@ -1,4 +1,5 @@
 // index.js
+import 'react-native-get-random-values';
 import { AppRegistry } from 'react-native';
 import TrackPlayer from '@rntp/player';
 import {

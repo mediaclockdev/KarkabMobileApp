@@ -428,5 +428,16 @@
     "Playlist": "Playlist",
     "Library": "Library",
     "Profile": "Profile"
-  }
+  },
+
+    "upload": {
+    "sending": "Uploading recording…",
+    "percent": "Uploading recording… {{percent}}%",
+    "confirming": "Waiting for save confirmation…",
+    "retrying": "Retrying in {{seconds}}s…",
+    "slow": "Upload is taking longer than usual. Your connection may be slow.",
+    "failed": "Recording upload failed.",
+    "unconfirmed": "Couldn’t confirm the save. Check your recordings before retrying."
+  },
+
 }

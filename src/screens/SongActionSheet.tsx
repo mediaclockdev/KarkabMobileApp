@@ -35,6 +35,8 @@ import Share from 'react-native-share';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
+
+
 export interface SongAction {
     id: string;
     title: string;
@@ -766,179 +768,308 @@ const SongActionSheet = ({
     console.log(song)
 
 
+    // const handleShare = async (song: Song | null | undefined) => {
+
+    //     if (!song?.id) {
+
+    //         dispatch(
+
+    //             showToast({
+
+    //                 visible: true,
+
+    //                 message: 'Song information is unavailable.',
+
+    //                 type: 'error',
+
+    //             }),
+
+    //         );
+
+    //         return;
+
+    //     }
+
+    //     const isRecording = Boolean(song.recording_url);
+
+    //     const shareUrl = isRecording ? song.recording_url : song.original_song;
+
+    //     if (!shareUrl) {
+
+    //         dispatch(
+
+    //             showToast({
+
+    //                 visible: true,
+
+    //                 message: 'Share link is unavailable for this track.',
+
+    //                 type: 'error',
+
+    //             }),
+
+    //         );
+
+    //         return;
+
+    //     }
+
+    //     try {
+
+    //         const title = song.title || 'Unknown Song';
+
+    //         const artistText = song.artist ? ` by ${song.artist}` : '';
+
+    //         const message = `🎵 Listen to "${title}"${artistText}\n${shareUrl}`;
+
+    //         let localImageUri: string | null = null;
+
+    //         if (song.cover_image_url) {
+
+    //             try {
+
+    //                 // Save directly into CacheDir (mapped by <cache-path> in filepaths.xml)
+
+    //                 const targetPath = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/song_cover_${song.id}.jpg`;
+
+    //                 const res = await ReactNativeBlobUtil.config({
+
+    //                     path: targetPath,
+
+    //                 }).fetch('GET', song.cover_image_url);
+
+    //                 const status = res.info().status;
+
+    //                 const savedPath = res.path();
+
+    //                 if (status === 200 && savedPath) {
+
+    //                     localImageUri = savedPath.startsWith('file://')
+
+    //                         ? savedPath
+
+    //                         : `file://${savedPath}`;
+
+    //                 }
+
+    //             } catch (imgError) {
+
+    //                 console.log('Cover image fetch skipped:', imgError);
+
+    //             }
+
+    //         }
+
+    //         closeSheet();
+
+    //         if (Platform.OS === 'ios') {
+
+    //             await new Promise((resolve) => setTimeout(resolve, 350));
+
+    //         }
+
+    //         const shareOptions = localImageUri
+
+    //             ? {
+
+    //                 title,
+
+    //                 subject: title,
+
+    //                 message,
+
+    //                 url: localImageUri, // Always a valid file:///.../cache/song_cover_1050.jpg URI
+
+    //                 type: 'image/jpeg',
+
+    //             }
+
+    //             : {
+
+    //                 title,
+
+    //                 subject: title,
+
+    //                 message,
+
+    //                 url: shareUrl,
+
+    //             };
+
+    //         const shareResponse = await Share.open(shareOptions);
+
+    //         if (shareResponse?.success) {
+
+    //             const type = isRecording ? 'recording' : 'song';
+
+    //             ApiService.post(apiUrls.sharesong(song.id, type)).catch(() => { });
+
+    //         }
+
+    //     } catch (error: unknown) {
+
+    //         const err = error as { message?: string };
+
+    //         if (err?.message?.includes('User did not share')) {
+
+    //             return;
+
+    //         }
+
+    //         dispatch(
+
+    //             showToast({
+
+    //                 visible: true,
+
+    //                 message: err?.message || 'Unable to share right now.',
+
+    //                 type: 'error',
+
+    //             }),
+
+    //         );
+
+    //     }
+
+    // };
+
+
     const handleShare = async (song: Song | null | undefined) => {
-
         if (!song?.id) {
-
-            dispatch(
-
-                showToast({
-
-                    visible: true,
-
-                    message: 'Song information is unavailable.',
-
-                    type: 'error',
-
-                }),
-
-            );
-
+            dispatch(showToast({
+                visible: true,
+                message: 'Song information is unavailable.',
+                type: 'error',
+            }));
             return;
-
         }
 
-        const isRecording = Boolean(song.recording_url);
-
-        const shareUrl = isRecording ? song.recording_url : song.original_song;
+        const recordingUrl = cleanShareValue(song.recording_url);
+        const isRecording = Boolean(recordingUrl);
+        const shareUrl = recordingUrl || cleanShareValue(song.original_song);
 
         if (!shareUrl) {
-
-            dispatch(
-
-                showToast({
-
-                    visible: true,
-
-                    message: 'Share link is unavailable for this track.',
-
-                    type: 'error',
-
-                }),
-
-            );
-
+            dispatch(showToast({
+                visible: true,
+                message: 'Share link is unavailable for this track.',
+                type: 'error',
+            }));
             return;
-
         }
 
         try {
-
             const title = song.title || 'Unknown Song';
-
             const artistText = song.artist ? ` by ${song.artist}` : '';
-
             const message = `🎵 Listen to "${title}"${artistText}\n${shareUrl}`;
 
-            let localImageUri: string | null = null;
+            const apiCoverUrl = cleanShareValue(song.cover_image_url);
+            const coverUrls = [...new Set([apiCoverUrl, DEFAULT_SHARE_COVER_URL])]
+                .filter(Boolean);
 
-            if (song.cover_image_url) {
+            let cover: { uri: string; type: string } | undefined;
 
+            for (const [index, coverUrl] of coverUrls.entries()) {
                 try {
+                    const response = await ReactNativeBlobUtil.config({
+                        fileCache: true,
+                        path: `${ReactNativeBlobUtil.fs.dirs.CacheDir}/share_cover_${song.id}_${Date.now()}_${index}`,
+                    }).fetch('GET', coverUrl);
 
-                    // Save directly into CacheDir (mapped by <cache-path> in filepaths.xml)
+                    const { status, headers } = response.info();
+                    const filePath = response.path();
 
-                    const targetPath = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/song_cover_${song.id}.jpg`;
+                    // Avoid sharing an HTML error page returned by an image host.
+                    const contentType = Object.entries(headers ?? {})
+                        .find(([key]) => key.toLowerCase() === 'content-type')?.[1];
+                    const mime = String(contentType ?? '').split(';')[0].trim().toLowerCase();
 
-                    const res = await ReactNativeBlobUtil.config({
-
-                        path: targetPath,
-
-                    }).fetch('GET', song.cover_image_url);
-
-                    const status = res.info().status;
-
-                    const savedPath = res.path();
-
-                    if (status === 200 && savedPath) {
-
-                        localImageUri = savedPath.startsWith('file://')
-
-                            ? savedPath
-
-                            : `file://${savedPath}`;
-
+                    if (
+                        status !== 200 ||
+                        !filePath ||
+                        (mime && !mime.startsWith('image/') && mime !== 'application/octet-stream')
+                    ) {
+                        continue;
                     }
 
-                } catch (imgError) {
+                    const stat = await ReactNativeBlobUtil.fs.stat(filePath);
+                    if (Number(stat.size) <= 0) continue;
 
-                    console.log('Cover image fetch skipped:', imgError);
+                    // Give the share target a filename extension matching the image.
+                    const imageType =
+                        mime.startsWith('image/') ? mime :
+                            /\.png(?:[?#]|$)/i.test(coverUrl) ? 'image/png' :
+                                /\.webp(?:[?#]|$)/i.test(coverUrl) ? 'image/webp' :
+                                    'image/jpeg';
 
+                    const extension = imageType === 'image/jpeg'
+                        ? 'jpg'
+                        : imageType.split('/')[1].replace(/[^a-z0-9]/g, '');
+
+                    const namedPath = `${filePath}.${extension}`;
+                    await ReactNativeBlobUtil.fs.mv(filePath, namedPath);
+
+                    cover = {
+                        uri: namedPath.startsWith('file://') ? namedPath : `file://${namedPath}`,
+                        type: imageType,
+                    };
+                    break;
+                } catch (imageError) {
+                    console.log('[Share] Could not prepare cover', {
+                        source: coverUrl === DEFAULT_SHARE_COVER_URL ? 'default' : 'song',
+                        error: String(imageError),
+                    });
                 }
-
             }
 
             closeSheet();
 
             if (Platform.OS === 'ios') {
-
-                await new Promise((resolve) => setTimeout(resolve, 350));
-
+                await new Promise<void>(resolve => setTimeout(resolve, 350));
             }
 
-            const shareOptions = localImageUri
-
-                ? {
-
-                    title,
-
-                    subject: title,
-
-                    message,
-
-                    url: localImageUri, // Always a valid file:///.../cache/song_cover_1050.jpg URI
-
-                    type: 'image/jpeg',
-
-                }
-
-                : {
-
-                    title,
-
-                    subject: title,
-
-                    message,
-
-                    url: shareUrl,
-
-                };
-
-            const shareResponse = await Share.open(shareOptions);
+            const shareResponse = await Share.open({
+                title,
+                subject: title,
+                message,
+                ...(cover
+                    ? { url: cover.uri, type: cover.type }
+                    : { url: shareUrl }),
+                failOnCancel: false,
+            });
 
             if (shareResponse?.success) {
-
                 const type = isRecording ? 'recording' : 'song';
-
                 ApiService.post(apiUrls.sharesong(song.id, type)).catch(() => { });
-
             }
-
         } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : '';
+            if (message.includes('User did not share')) return;
 
-            const err = error as { message?: string };
-
-            if (err?.message?.includes('User did not share')) {
-
-                return;
-
-            }
-
-            dispatch(
-
-                showToast({
-
-                    visible: true,
-
-                    message: err?.message || 'Unable to share right now.',
-
-                    type: 'error',
-
-                }),
-
-            );
-
+            dispatch(showToast({
+                visible: true,
+                message: message || 'Unable to share right now.',
+                type: 'error',
+            }));
         }
-
     };
 
 
 
 
 
+    // Replace this example URL with the actual URL of your uploaded cover.
 
+    const DEFAULT_SHARE_COVER_URL = Logo.mainlogo;
 
+    function cleanShareValue(value: unknown): string {
+        if (typeof value !== 'string') return '';
+
+        const text = value.trim();
+        return /^(null|undefined)$/i.test(text) ? '' : text;
+    }
     const actions: SongAction[] = [
+
 
         {
             id: 'playlist',
