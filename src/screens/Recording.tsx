@@ -7048,6 +7048,7 @@ type RecordingProps = {
 // To manage the uploading state 
 
 import { v4 as uuidv4 } from 'uuid';
+import { Inter } from '../share/constants/fonts';
 
 const SERVER_SUPPORTS_UPLOAD_ID = false;
 const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
@@ -7105,7 +7106,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
   const route = useRoute<any>();
   const data = propData ?? route?.params?.data;
 
-  console.log("route data",data)
+  console.log("route databbbb", data)
 
   // Headphone state
   const { result: headphonesConnected } = useIsHeadphonesConnected();
@@ -7235,12 +7236,12 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
     (typeof data?.karaoke_url === 'string' && data.karaoke_url.trim() !== 'null' && data.karaoke_url.trim() !== 'undefined' && data.karaoke_url.trim()) ||
     (typeof data?.song?.instrumental_song === 'string' && data.song.instrumental_song.trim() !== 'null' && data.song.instrumental_song.trim()) ||
     (typeof data?.song?.instrumental_wav === 'string' && data.song.instrumental_wav.trim() !== 'null' && data.song.instrumental_wav.trim());
-console.log(" rawInstrumentalrawInstrumental",rawInstrumental)
+  console.log(" rawInstrumentalrawInstrumental", rawInstrumental)
   const instrumentalUrl = getCleanAudioUrl(rawInstrumental);
 
   const instrumentalUrlRef = useRef<string | undefined>(instrumentalUrl);
-instrumentalUrlRef.current = instrumentalUrl;      // always the latest URL
-const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in the player
+  instrumentalUrlRef.current = instrumentalUrl;      // always the latest URL
+  const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in the player
 
 
   const songTitle = data?.title || 'Freestyle Recording';
@@ -7312,7 +7313,14 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(setHideMiniPlayer(true));
+      return () => {
+        dispatch(setHideMiniPlayer(false));
+      };
+    }, [dispatch])
+  );
 
 
 
@@ -7372,14 +7380,7 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
 
 
 
-  useFocusEffect(
-    useCallback(() => {
-      dispatch(setHideMiniPlayer(true));
-      return () => {
-        dispatch(setHideMiniPlayer(false));
-      };
-    }, [dispatch])
-  );
+
 
   // Refresh session when coming to this screen & clean up when leaving
   useFocusEffect(
@@ -7559,7 +7560,7 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
       setActiveLyricIndex(0);
     }
   };
- 
+
 
   // ── Active Lyric Index Tracking (Always syncs with playbackPositionMs) ─────
   useEffect(() => {
@@ -7650,28 +7651,28 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
     }
   };
 
-  
+
 
   // adding for preloading instrumental to avoid delay when starting recording
- const preloadInstrumental = async () => {
-  preloadedRef.current = false;
-  preloadedUrlRef.current = null;
-  const url = instrumentalUrlRef.current;           // ✅ fresh URL
-  if (!url) return;
-  try {
-    try { await Sound.stopPlayer(); } catch (_) { }
-    await Sound.startPlayer(url);
-    await Sound.pausePlayer();
-    await Sound.seekToPlayer(0);
-    // Only mark ready if the song didn't change while loading
-    if (instrumentalUrlRef.current === url) {
-      preloadedRef.current = true;
-      preloadedUrlRef.current = url;
+  const preloadInstrumental = async () => {
+    preloadedRef.current = false;
+    preloadedUrlRef.current = null;
+    const url = instrumentalUrlRef.current;           // ✅ fresh URL
+    if (!url) return;
+    try {
+      try { await Sound.stopPlayer(); } catch (_) { }
+      await Sound.startPlayer(url);
+      await Sound.pausePlayer();
+      await Sound.seekToPlayer(0);
+      // Only mark ready if the song didn't change while loading
+      if (instrumentalUrlRef.current === url) {
+        preloadedRef.current = true;
+        preloadedUrlRef.current = url;
+      }
+    } catch (e) {
+      console.log('preload error:', e);
     }
-  } catch (e) {
-    console.log('preload error:', e);
-  }
-};
+  };
 
   // Preload instrumental on mount
 
@@ -7704,12 +7705,12 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
       instrumentalOffsetMsRef.current = 0;
       isStoppingRef.current = false;
 
-    
+
 
       if (instrumentalUrl) {
         setInstrumentalLoading(true);
-       
-       
+
+
         // try {
         //   await preloadPromiseRef.current;          // already done in most cases
         //   try {
@@ -7732,19 +7733,19 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
         //     );
         //   }
         // } 
-        
+
         try {
-  const url = instrumentalUrlRef.current!;
-  if (preloadedRef.current && preloadedUrlRef.current === url) {
-    await Sound.resumePlayer();                      // instant, correct track
-  } else {
-    try { await Sound.stopPlayer(); } catch (_) { }  // drop any old track
-    await Sound.startPlayer(url);
-  }
-  instrumentalStartedAtRef.current = Date.now();
-  isPlayingRef.current = true;
-  hasStartedRef.current = true;
-}
+          const url = instrumentalUrlRef.current!;
+          if (preloadedRef.current && preloadedUrlRef.current === url) {
+            await Sound.resumePlayer();                      // instant, correct track
+          } else {
+            try { await Sound.stopPlayer(); } catch (_) { }  // drop any old track
+            await Sound.startPlayer(url);
+          }
+          instrumentalStartedAtRef.current = Date.now();
+          isPlayingRef.current = true;
+          hasStartedRef.current = true;
+        }
         finally {
           setInstrumentalLoading(false);
         }
@@ -8243,7 +8244,7 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
                   ? { 'Idempotency-Key': uploadId }
                   : {}),
               },
-             
+
 
               onUploadProgress: ({ loaded, total }) => {
                 if (!attemptActive || controller.signal.aborted) return;
@@ -8736,7 +8737,7 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
             </View>
           ) : recording ? (
             <>
-             
+
               <TouchableOpacity
                 onPress={togglePauseRecording}
                 activeOpacity={0.8}
@@ -8817,7 +8818,11 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
                   <>
                     <AppImage source={Images.mic} height={25} width={20}
                       tintColor="#FFFFFF" resizeMode='cover' />
-                    <Text style={S.finishButtonText}>{t('karaoke.startSinging')}</Text>
+                    {
+                      data ?
+                        <Text style={S.finishButtonText}>{t('karaoke.startSinging')}</Text> :
+                        <Text style={S.finishButtonText}>{t('Recording.StartFreestyleRecording')}</Text>
+                    }
                   </>
                 )}
               </LinearGradient>
@@ -9004,7 +9009,7 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
               <Text style={R.singAgainText}>{t('karaoke.result.singAgain')}</Text>
             </TouchableOpacity>
 
-           
+
 
             {/* 4. Back to Library */}
             <TouchableOpacity
@@ -9062,12 +9067,12 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
                 </View>
                 <Text style={S.noDataTitle}>{t('Recording.ReadytoSing')}</Text>
                 <Text style={S.noDataSubtitle}>
-                  {t('Recording.Chooseatrackfromyourlibraryorstartanow')}
+                  {t('Recording.Singalongwithmusicandsynchronisedlyrics')}
                 </Text>
                 <TouchableOpacity onPress={() => navigation.navigate('Library')} style={S.browseBtn} activeOpacity={0.85}>
                   <LinearGradient colors={['#5002AE', '#E80360']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.browseBtnGradient}>
                     <Text style={{ fontSize: 18 }}>🎵</Text>
-                    <Text style={S.browseBtnText}>{t('Recording.BrowseLibrary')}</Text>
+                    <Text style={S.browseBtnText}>{t('Recording.ChooseaSong')}</Text>
                   </LinearGradient>
                 </TouchableOpacity>
               </View>
@@ -9085,6 +9090,15 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
                   <Text style={S.featureDesc}>{f.desc}</Text>
                 </View>
               ))}
+            </View>
+            <View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4, marginTop: 28 }}>
+                <View style={{ backgroundColor: '#FF741D', height: 22, width: 5, borderRadius: 2 }} />
+                <Text style={[S.featureTitle, { fontSize: 18, fontFamily: Inter.extrabold, color: '#FFFFFF' }]}>{t('Recording.FreestyleRecording')}</Text>
+              </View>
+
+              <Text style={S.featureTitle}>{t('Recording.Recordyourvoicewithoutbacklyrics')}</Text>
+
             </View>
           </ScrollView>
 
@@ -9285,7 +9299,7 @@ const preloadedUrlRef = useRef<string | null>(null); // which URL is loaded in t
                 <Text style={{ color: '#FF4B4C', fontSize: 13, textAlign: 'center', marginBottom: 10 }}>{errorMessage}</Text>
               )}
 
-            
+
 
 
               {/* Upload button */}

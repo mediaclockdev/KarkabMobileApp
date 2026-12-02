@@ -418,7 +418,12 @@
     "AcapellaVocalRecording": "تسجيل صوتي بدون موسيقى",
     "EnjoyBackingMusic": "استمتع بالموسيقى المصاحبة وغنِّ بحرية!",
     "SingYourMelody": "غنِّ لحنك بصوتك النقي وإيقاعك الخاص.",
-    "NoiseCancel": "إلغاء الضوضاء"
+    "NoiseCancel": "إلغاء الضوضاء",
+    "ChooseaSong": "اختر أغنية",
+    "Singalongwithmusicandsynchronisedlyrics": "غنِّ مع الموسيقى والكلمات المتزامنة.",
+    "StartFreestyleRecording": "ابدأ التسجيل الحر",
+    "FreestyleRecording": "التسجيل الحر",
+    "Recordyourvoicewithoutbacklyrics": "سجّل صوتك بدون موسيقى مصاحبة أو كلمات على الشاشة."
   },
   "BottomTab": {
     "Home": "الرئيسية",
@@ -426,7 +431,7 @@
     "Library": "المكتبة",
     "Profile": "الملف الشخصي"
   },
-    "upload": {
+  "upload": {
     "sending": "جارٍ رفع التسجيل…",
     "percent": "جارٍ رفع التسجيل… {{percent}}٪",
     "confirming": "بانتظار تأكيد الحفظ…",

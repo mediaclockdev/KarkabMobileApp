@@ -421,7 +421,12 @@
     "AcapellaVocalRecording": "Acapella Vocal Recording",
     "EnjoyBackingMusic": "Enjoy the backing music and sing freely!",
     "SingYourMelody": "Sing your melody with pure vocals and rhythm.",
-    "NoiseCancel": "Noise Cancel"
+    "NoiseCancel": "Noise Cancel",
+    "ChooseaSong": "Choose a Song",
+    "Singalongwithmusicandsynchronisedlyrics": "Sing along with music and synchronised lyrics.",
+    "StartFreestyleRecording": "Start Freestyle Recording",
+    "FreestyleRecording": "Freestyle Recording",
+    "Recordyourvoicewithoutbacklyrics": "Record your voice without backing music or on-screen lyrics."
   },
   "BottomTab": {
     "Home": "Home",
@@ -429,8 +434,7 @@
     "Library": "Library",
     "Profile": "Profile"
   },
-
-    "upload": {
+  "upload": {
     "sending": "Uploading recording…",
     "percent": "Uploading recording… {{percent}}%",
     "confirming": "Waiting for save confirmation…",
@@ -439,5 +443,4 @@
     "failed": "Recording upload failed.",
     "unconfirmed": "Couldn’t confirm the save. Check your recordings before retrying."
   },
-
 }
