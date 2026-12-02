@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  AppState,
+  AppStateStatus,
   Dimensions,
   Easing,
   FlatList,
@@ -32,12 +34,14 @@ import { useAppDispatch, useAppSelector } from '../share/hooks/useAppSelector';
 import { addsong, openSongAction, setHideMiniPlayer, showToast } from '../auth/redux/authSlice';
 import { saveLastPlayed } from '../services/lastPlayed';
 import {
-  formatSongToMediaItem,
-  prefetchNextSongForQueue,
   skipToNextTrack,
   skipToPreviousTrack,
   playTrackSong,
   parseDurationToSeconds,
+  isRecordingSong,
+  stopCurrentSong,
+  togglePlayPause,
+  prefetchNextSongForQueue
 } from '../services/player';
 import AudioRecSkeleton from '../share/components/AudioRecSkeleton';
 import Svg, { Path, Circle } from 'react-native-svg';
@@ -66,7 +70,7 @@ const AudioRec = () => {
   // @rntp/player States
   const playing = useIsPlaying();
   const playbackState = usePlaybackState();
-
+  const isRecordingScreenRef = useRef(false);
   const isBuffering =
     playbackState === PlaybackState.Loading ||
     playbackState === PlaybackState.Buffering;
@@ -115,7 +119,8 @@ const AudioRec = () => {
   const scrubberRef = useRef<View>(null);
   const dragProgressRef = useRef<number | null>(null);
   const effectiveDurationRef = useRef(0);
-
+  const detailRequestRef = useRef(0);
+  const songdetailRef = useRef<any>(null);
   const [audioMode, setAudioMode] = useState<'vocal' | 'instrumental'>(
     'vocal',
   );
@@ -158,6 +163,13 @@ const AudioRec = () => {
   const [lyricsLines, setLyricsLines] = useState<LyricLine[]>([]);
   const lyricsLinesRef = useRef<LyricLine[]>([]);
   const [activeLyricIndex, setActiveLyricIndex] = useState(0);
+
+  const autoNextTriggeredRef = useRef(false);
+  const screenLoadingRef = useRef(screenLoading);
+  screenLoadingRef.current = screenLoading;
+
+  const handleNextRef = useRef<() => Promise<void>>(async () => { });
+  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
 
   // 💿 CONTINUOUS ROTATING VINYL CONTROLLER
   const rotateAnim = useRef(new Animated.Value(0)).current;
@@ -253,34 +265,90 @@ const AudioRec = () => {
   );
 
   useFocusEffect(
+
     useCallback(() => {
-      console.log(id, type, "song ID and type from route params");
       const activeSongId = id || playsong?.id;
+
       if (!activeSongId) {
         getrendomsong();
         return;
       }
 
-      if (songdetail?.id && activeSongId.toString() === songdetail.id.toString()) {
-        return;
-      }
+      const alreadyLoaded =
+        playsong?.id != null &&
+        String(playsong.id) === String(activeSongId);
+
+      // if (alreadyLoaded) {
+      //   console.log(
+      //     '[AudioRec] Song already loaded. Skipping API request:',
+      //     activeSongId,
+      //   );
+
+      //   setSongDetail(playsong);
+      //   prepareLyrics(playsong);
+
+      //   const duration = parseDurationToSeconds(playsong.duration);
+
+      //   if (duration > 0) {
+      //     setTrackDuration(duration);
+      //   }
+
+      //   setScreenLoading(false);
+      //   return; // IMPORTANT: Do not fetch again.
+      // }
 
       const isRecording =
-        type === 'recordings' ||
-        playsong?.recording_url ||
-        playsong?.recordingUrl ||
-        playsong?.type === 'recordings';
+        type === 'recordings'
 
+        //  || playsong?.recording_url
+        ;
+      //  const isRecording =
+      // type === 'recordings' ||
+      // playsong?.recording_url ||
+      // playsong?.recordingUrl ||
+      // playsong?.type === 'recordings';
+      console.log(playsong, "gggggggggggggggggggg", type, isRecording)
       if (isRecording) {
-        console.log('Fetching recording details for song ID:', activeSongId, isRecording);
-        getrecDetail(activeSongId);
+        getrecDetail(activeSongId, false);
+        // getSongDetail(activeSongId, false);
       } else {
-        console.log('Fetching recording details for song ID:', activeSongId, isRecording);
 
-        getSongDetail(activeSongId);
+        // const duration = parseDurationToSeconds(playsong?.duration);
+
+        // if (duration > 0) {
+        //   setTrackDuration(duration);
+        // }
+        getSongDetail(activeSongId, false);
       }
     }, [id, type])
-  );
+  )
+
+  // useFocusEffect(
+  //   useCallback(() => {
+  //     console.log(id, type, "song ID and type from route params");
+  //     const activeSongId = id || playsong?.id;
+  //     if (!activeSongId) {
+  //       getrendomsong();
+  //       return;
+  //     }
+
+  //     if (songdetail?.id && activeSongId.toString() === songdetail.id.toString()) {
+  //       return;
+  //     }
+
+  //     const isRecording =
+  //       type === 'recordings',
+
+  //     if (isRecording) {
+  //       console.log('Fetching recording details for song ID:', activeSongId, isRecording);
+  //       getrecDetail(activeSongId);
+  //     } else {
+  //       console.log('Fetching recording details for song ID:', activeSongId, isRecording);
+
+  //       getSongDetail(activeSongId);
+  //     }
+  //   }, [id, type])
+  // );
 
 
   // 🔄 Sync AudioRec state when song changes via remote controls (lock screen, notification, bluetooth, carplay)
@@ -501,6 +569,84 @@ const AudioRec = () => {
     return words;
   };
 
+  useEffect(() => {
+    songdetailRef.current = songdetail;
+  }, [songdetail]);
+
+  const restartForRepeatOne = async () => {
+    if (isAutoNextingRef.current) return;
+    try {
+      isAutoNextingRef.current = true;
+      setCurrentPosition(0);
+      await TrackPlayer.seekTo(0);
+      await TrackPlayer.play();
+    } catch (e) {
+      console.log('Repeat-one error:', e);
+    } finally {
+      setTimeout(() => {
+        isAutoNextingRef.current = false;
+      }, 1000);
+    }
+  };
+
+  useEffect(() => {
+    // Track AppState so we can skip polling when backgrounded.
+    const appStateSub = AppState.addEventListener('change', (next: AppStateStatus) => {
+      appStateRef.current = next;
+    });
+
+    const interval = setInterval(async () => {
+      // Skip polling entirely when the app is in the background / inactive.
+      if (appStateRef.current !== 'active') return;
+
+      try {
+        const progress = await TrackPlayer.getProgress();
+
+        if (!progress) return;
+
+        const posSec = Number(progress.position) || 0;
+        const durSec = Number(progress.duration) || 0;
+
+        if (!isDraggingRef.current) {
+          setCurrentPosition(posSec);
+
+          if (durSec > 0) {
+            setTrackDuration(durSec);
+          }
+
+          if (
+            repeatModeRef.current === 'one' &&
+            durSec > 0 &&
+            posSec >= durSec - 0.6 &&
+            !isAutoNextingRef.current
+          ) {
+            restartForRepeatOne();
+          } else if (
+            isRecordingScreenRef.current &&
+            !screenLoadingRef.current &&
+            durSec > 0 &&
+            posSec >= durSec - 0.6 &&
+            !isAutoNextingRef.current &&
+            !autoNextTriggeredRef.current
+          ) {
+            autoNextTriggeredRef.current = true;
+            handleNextRef.current().catch(error => {
+              console.log('Auto next recording error:', error);
+              autoNextTriggeredRef.current = false;
+            });
+          }
+        }
+      } catch (e) {
+        console.log('Progress error:', e);
+      }
+    }, 250);
+
+    return () => {
+      appStateSub.remove();
+      clearInterval(interval);
+    };
+  }, []);
+
   // const prepareLyrics = (song: any) => {
   //   if (!song?.lyrics) {
   //     setLyricsLines([]);
@@ -574,8 +720,92 @@ const AudioRec = () => {
 
 
 
+  // const prepareLyrics = async (song: any) => {
+  //   console.log(song, "prepareLyrics for song ")
+  //   try {
+  //     const timestamps: LyricTimestamp[] = Array.isArray(
+  //       song?.lyrics_timestamps
+  //     )
+  //       ? song.lyrics_timestamps
+  //       : [];
+
+  //     if (timestamps.length > 0) {
+  //       const grouped = new Map<number, LyricTimestamp[]>();
+
+  //       await timestamps.forEach(item => {
+  //         if (
+  //           typeof item.word !== 'string' ||
+  //           !Number.isFinite(Number(item.start)) ||
+  //           !Number.isFinite(Number(item.end)) ||
+  //           !Number.isFinite(Number(item.lineIndex))
+  //         ) {
+  //           return;
+  //         }
+
+  //         const lineIndex = Number(item.lineIndex);
+  //         const words = grouped.get(lineIndex) ?? [];
+
+  //         words.push({
+  //           ...item,
+  //           start: Number(item.start),
+  //           end: Number(item.end),
+  //           lineIndex,
+  //           wordIndex: Number(item.wordIndex ?? 0),
+  //         });
+
+  //         grouped.set(lineIndex, words);
+  //       });
+
+  //       const parsedLines: LyricLine[] = Array.from(grouped.entries())
+  //         .sort(([a], [b]) => a - b)
+  //         .map(([, words]) => {
+  //           words.sort((a, b) => a.wordIndex - b.wordIndex);
+
+  //           const lyricWords: LyricWord[] = words.map(item => ({
+  //             text: item.word,
+  //             start: item.start,
+  //             end: item.end,
+  //           }));
+
+  //           return {
+  //             text: lyricWords.map(word => word.text).join(' '),
+  //             start: Math.min(...lyricWords.map(word => word.start)),
+  //             end: Math.max(...lyricWords.map(word => word.end)),
+  //             words: lyricWords,
+  //           };
+  //         })
+  //         .filter(line => line.words.length > 0);
+
+  //       lyricsLinesRef.current = parsedLines;
+  //       setLyricsLines(parsedLines);
+  //       setActiveLyricIndex(0);
+
+  //       // console.log('Parsed timestamped lyrics:', parsedLines.length);
+
+  //       return;
+  //     }
+  //     else {
+  //       // Fallback if this song has no word timestamps.
+  //       lyricsLinesRef.current = [];
+  //       setLyricsLines([]);
+  //       setActiveLyricIndex(0);
+
+  //       // console.log('No lyrics_timestamps available for song:', song?.id);
+  //     }
+
+
+  //   } catch (error) {
+  //     console.error('Error preparing lyrics:', error);
+
+  //     lyricsLinesRef.current = [];
+  //     setLyricsLines([]);
+  //     setActiveLyricIndex(0);
+  //   }
+  // };
+
+
   const prepareLyrics = async (song: any) => {
-    console.log(song, "prepareLyrics for song ")
+    console.log(song, "prepareLyrics")
     try {
       const timestamps: LyricTimestamp[] = Array.isArray(
         song?.lyrics_timestamps
@@ -586,7 +816,7 @@ const AudioRec = () => {
       if (timestamps.length > 0) {
         const grouped = new Map<number, LyricTimestamp[]>();
 
-        await timestamps.forEach(item => {
+        timestamps.forEach(item => {
           if (
             typeof item.word !== 'string' ||
             !Number.isFinite(Number(item.start)) ||
@@ -634,7 +864,7 @@ const AudioRec = () => {
         setLyricsLines(parsedLines);
         setActiveLyricIndex(0);
 
-        // console.log('Parsed timestamped lyrics:', parsedLines.length);
+        console.log('Parsed timestamped lyrics:', parsedLines.length);
 
         return;
       }
@@ -644,7 +874,7 @@ const AudioRec = () => {
         setLyricsLines([]);
         setActiveLyricIndex(0);
 
-        // console.log('No lyrics_timestamps available for song:', song?.id);
+        console.log('No lyrics_timestamps available for song:', song?.id);
       }
 
 
@@ -656,6 +886,7 @@ const AudioRec = () => {
       setActiveLyricIndex(0);
     }
   };
+
   const playSongItem = async (song: any) => {
     if (!song?.id) return;
 
@@ -741,65 +972,100 @@ const AudioRec = () => {
     }
   };
 
-  const getSongDetail = async (songid: any) => {
-    if (!songid) {
-      console.log('getSongDetail: No song id provided, fetching random song');
-      getrendomsong();
-      return;
-    }
+  // const getSongDetail = async (songid: any) => {
+  //   if (!songid) {
+  //     console.log('getSongDetail: No song id provided, fetching random song');
+  //     getrendomsong();
+  //     return;
+  //   }
+
+  //   try {
+  //     setScreenLoading(true);
+  //     const response = await ApiService.get(apiUrls.singlesongdetail(songid));
+  //     console.log(response, 'getSongDetail respopnse from API ');
+  //     if ((response as any).data?.success) {
+  //       const song = (response as any).data.song;
+  //       setSongDetail(song);
+  //       prepareLyrics(song);
+
+  //       let activeMediaId: string | null = null;
+  //       try {
+  //         activeMediaId = TrackPlayer.getActiveMediaItem()?.mediaId || null;
+  //       } catch (e) { }
+
+  //       if (activeMediaId !== song.id?.toString()) {
+  //         await playSongItem(song);
+  //       } else {
+  //         try {
+  //           await TrackPlayer.play();
+  //         } catch (e) { }
+  //       }
+  //       dispatch(addsong(song));
+  //       getSongadjacent(song.id);
+  //       try {
+  //         navigation.setParams({ id: song.id });
+  //       } catch (e) { }
+  //     } else {
+  //       await getrecDetail(songid);
+  //     }
+  //   } catch (error: any) {
+  //     try {
+  //       await getrecDetail(songid);
+  //     } catch (recErr) {
+  //       getrendomsong();
+  //     }
+  //   } finally {
+  //     setScreenLoading(false);
+  //   }
+  // };
+
+
+
+  const getSongDetail = async (songid: any, silent = false) => {
+    const requestId = ++detailRequestRef.current;
 
     try {
-      setScreenLoading(true);
-      const response = await ApiService.get(apiUrls.singlesongdetail(songid));
-      console.log(response, 'getSongDetail respopnse from API ');
+      const response = await ApiService.get(
+        apiUrls.singlesongdetail(songid),
+      );
+      console.log(response, "singledetail")
+      // Ignore an older response if another song was requested meanwhile.
+      if (requestId !== detailRequestRef.current) return;
+
       if ((response as any).data?.success) {
         const song = (response as any).data.song;
+
+        if (String(song?.id) !== String(songid)) return;
+
+        const activeId = String(
+          TrackPlayer.getActiveMediaItem()?.mediaId ?? '',
+        );
+
         setSongDetail(song);
         prepareLyrics(song);
 
-        let activeMediaId: string | null = null;
-        try {
-          activeMediaId = TrackPlayer.getActiveMediaItem()?.mediaId || null;
-        } catch (e) { }
+        const duration = parseDurationToSeconds(song.duration);
+        if (duration > 0) setTrackDuration(duration);
 
-        if (activeMediaId !== song.id?.toString()) {
+        // Never start playback from a silent metadata refresh.
+        if (!silent && activeId !== String(song.id)) {
           await playSongItem(song);
-        } else {
-          try {
-            await TrackPlayer.play();
-          } catch (e) { }
         }
-        dispatch(addsong(song));
-        getSongadjacent(song.id);
-        try {
-          navigation.setParams({ id: song.id });
-        } catch (e) { }
-      } else {
-        await getrecDetail(songid);
       }
-    } catch (error: any) {
-      try {
-        await getrecDetail(songid);
-      } catch (recErr) {
-        getrendomsong();
-      }
+    } catch (error) {
+      console.log('[AudioRec] getSongDetail error:', error);
     } finally {
-      setScreenLoading(false);
+      if (requestId === detailRequestRef.current) {
+        setScreenLoading(false);
+      }
     }
   };
-
-  const getrecDetail = async (songid: any) => {
-    if (!songid) {
-      getrendomsong();
-      return;
-    }
-
+  const getrecDetail = async (songid: any, silent = false) => {
     try {
-      setScreenLoading(true);
+      if (!silent && !songdetailRef.current) setScreenLoading(true);
       const response = await ApiService.get(apiUrls.singlerecdetail(songid));
       if ((response as any).data?.success) {
         const song = (response as any).data.recording;
-        console.log(song, 'llll');
         setSongDetail(song);
         prepareLyrics(song);
         const dur = parseDurationToSeconds(song?.duration);
@@ -813,22 +1079,21 @@ const AudioRec = () => {
 
         if (activeMediaId !== song.id?.toString()) {
           await playSongItem(song);
-        } else {
+        } else if (!silent) {
           try {
             await TrackPlayer.play();
           } catch (e) { }
         }
-        setAdjectprevdata(null);
-        setAdjectnextvdata(null);
-        adjectNextRef.current = null;
-        adjectPrevRef.current = null;
-        dispatch(addsong(song));
-      } else {
-        getrendomsong();
       }
     } catch (error: any) {
       console.log('getrecDetail error:', error);
-      getrendomsong();
+      // dispatch(
+      //   showToast({
+      //     visible: true,
+      //     message: error?.message || 'Failed to load recording.',
+      //     type: 'error',
+      //   })
+      // );
     } finally {
       setScreenLoading(false);
     }
@@ -968,111 +1233,238 @@ const AudioRec = () => {
     }
   };
 
+
+  const isRecordingScreen = type == 'recordings' || isRecordingSong(songdetail);
+  isRecordingScreenRef.current = isRecordingScreen;
+
   const handlePreviousTrack = async () => {
-    if (isBuffering || isAutoNextingRef.current) return;
-
-    try {
-      isAutoNextingRef.current = true;
-
-      // 1. If playing for more than 3 seconds, restart current track from beginning
-      if (currentPositionRef.current > 3 || currentPosition > 3) {
-        await TrackPlayer.seekTo(0);
-        setCurrentPosition(0);
-        currentPositionRef.current = 0;
-        setActiveLyricIndex(0);
-        await TrackPlayer.play();
-        return;
-      }
-
-      // 2. Shuffle enabled: load a random song
-      if (isShuffleRef.current) {
-        await getrendomsong();
-        return;
-      }
-
-      // 3. Playlist queue has previous song
-      const q = playlistQueueRef.current;
-      const qIndex = playlistIndexRef.current;
-      if (Array.isArray(q) && q.length > 1 && qIndex > 0) {
-        await skipToPreviousTrack(dispatch);
-        return;
-      }
-
-      // 4. Play previous adjacent song if available
-      if (adjectprevdata?.id) {
-        await getSongDetail(adjectprevdata.id);
-        return;
-      }
-
-      // 5. Playlist queue fallback
-      if (Array.isArray(q) && q.length > 1) {
-        await skipToPreviousTrack(dispatch);
-        return;
-      }
-
-      // 6. When no previous song gets: load a random song
-      console.log('No previous song available, fetching random song...');
-      await getrendomsong();
-    } catch (error) {
-      console.log('Previous track error:', error);
-      await getrendomsong();
-    } finally {
-      setTimeout(() => {
-        isAutoNextingRef.current = false;
-      }, 800);
+    if (currentPosition > 3) {
+      setCurrentPosition(0);
+      await TrackPlayer.seekTo(0);
+      return;
     }
+
+    // 🎙️ Recording screen: use adjacentrecording API
+    if (isRecordingScreen) {
+      const currentId = songdetailRef.current?.id || playsong?.id;
+      if (currentId) {
+        const response = await ApiService.get(apiUrls.adjacentrecording(currentId));
+        const data = (response as any)?.data;
+        console.log('adjacentrecording API response (prev):', JSON.stringify(data));
+        const prevRec = data?.previousRecording || data?.previousSong || data?.previous_recording || data?.previous;
+        if (data?.success && prevRec?.id) {
+          navigation.setParams({ id: prevRec.id } as any);
+          setSongDetail(prevRec);
+          prepareLyrics(prevRec);
+          setCurrentPosition(0);
+          setActiveLyricIndex(0);
+          await playSongItem(prevRec);
+          return;
+        }
+      }
+      return;
+    }
+
+    await skipToPreviousTrack(dispatch);
   };
+
+
+  // const handlePreviousTrack = async () => {
+  //   if (isBuffering || isAutoNextingRef.current) return;
+
+  //   try {
+  //     isAutoNextingRef.current = true;
+
+  //     // 1. If playing for more than 3 seconds, restart current track from beginning
+  //     if (currentPositionRef.current > 3 || currentPosition > 3) {
+  //       await TrackPlayer.seekTo(0);
+  //       setCurrentPosition(0);
+  //       currentPositionRef.current = 0;
+  //       setActiveLyricIndex(0);
+  //       await TrackPlayer.play();
+  //       return;
+  //     }
+
+  //     // 2. Shuffle enabled: load a random song
+  //     if (isShuffleRef.current) {
+  //       await getrendomsong();
+  //       return;
+  //     }
+
+  //     // 3. Playlist queue has previous song
+  //     const q = playlistQueueRef.current;
+  //     const qIndex = playlistIndexRef.current;
+  //     if (Array.isArray(q) && q.length > 1 && qIndex > 0) {
+  //       await skipToPreviousTrack(dispatch);
+  //       return;
+  //     }
+
+  //     // 4. Play previous adjacent song if available
+  //     if (adjectprevdata?.id) {
+  //       await getSongDetail(adjectprevdata.id);
+  //       return;
+  //     }
+
+  //     // 5. Playlist queue fallback
+  //     if (Array.isArray(q) && q.length > 1) {
+  //       await skipToPreviousTrack(dispatch);
+  //       return;
+  //     }
+
+  //     // 6. When no previous song gets: load a random song
+  //     console.log('No previous song available, fetching random song...');
+  //     await getrendomsong();
+  //   } catch (error) {
+  //     console.log('Previous track error:', error);
+  //     await getrendomsong();
+  //   } finally {
+  //     setTimeout(() => {
+  //       isAutoNextingRef.current = false;
+  //     }, 800);
+  //   }
+  // };
+
+  // const handleNextTrack = async () => {
+  //   if (isBuffering || isAutoNextingRef.current) return;
+
+  //   try {
+  //     isAutoNextingRef.current = true;
+
+  //     // 1. Shuffle enabled: load a random song
+  //     if (isShuffleRef.current) {
+  //       await getrendomsong();
+  //       return;
+  //     }
+
+  //     // 2. Playlist queue has next song
+  //     const q = playlistQueueRef.current;
+  //     const qIndex = playlistIndexRef.current;
+  //     if (Array.isArray(q) && q.length > 1 && qIndex < q.length - 1) {
+  //       await skipToNextTrack(dispatch);
+  //       return;
+  //     }
+
+  //     // 3. Playlist queue at end and repeat mode is 'all'
+  //     if (Array.isArray(q) && q.length > 1 && repeatModeRef.current === 'all') {
+  //       await skipToNextTrack(dispatch);
+  //       return;
+  //     }
+
+  //     // 4. Play next adjacent song if available
+  //     if (adjectnextdata?.id) {
+  //       await getSongDetail(adjectnextdata.id);
+  //       return;
+  //     }
+
+  //     // 5. Playlist queue fallback
+  //     if (Array.isArray(q) && q.length > 1) {
+  //       await skipToNextTrack(dispatch);
+  //       return;
+  //     }
+
+  //     // 6. When no next song gets: load a random song
+  //     console.log('No next song available, fetching random song...');
+  //     await getrendomsong();
+  //   } catch (error) {
+  //     console.log('Next track error:', error);
+  //     await getrendomsong();
+  //   } finally {
+  //     setTimeout(() => {
+  //       isAutoNextingRef.current = false;
+  //     }, 800);
+  //   }
+  // };
+
+
+
+
 
   const handleNextTrack = async () => {
-    if (isBuffering || isAutoNextingRef.current) return;
+    console.log(isRecordingScreen, type, songdetail, 'next pressed');
+    if (isBuffering) return;
+
+    if (isAutoNextingRef.current) return;
+    isAutoNextingRef.current = true;
 
     try {
-      isAutoNextingRef.current = true;
+      setCurrentPosition(0);
 
-      // 1. Shuffle enabled: load a random song
+      // 🎙️ Recording screen: use adjacentrecording API
+      if (isRecordingScreen) {
+        const currentId = songdetailRef.current?.id || playsong?.id;
+        if (currentId) {
+          const response = await ApiService.get(apiUrls.adjacentrecording(currentId));
+          const data = (response as any)?.data;
+          console.log('adjacentrecording API response (next):', JSON.stringify(data));
+          const nextRec = data?.nextRecording || data?.nextSong || data?.next_recording || data?.next;
+          if (data?.success && nextRec?.id) {
+            setSongDetail(nextRec);
+            prepareLyrics(nextRec);
+            setCurrentPosition(0);
+            setActiveLyricIndex(0);
+            await playSongItem(nextRec);
+            navigation.setParams({ id: nextRec.id } as any);
+            return;
+          }
+        }
+        return;
+      }
+
+      // 🔀 1. If Shuffle is enabled: pick random from queue or fetch random song
       if (isShuffleRef.current) {
+        const q = playlistQueueRef.current;
+        const currentId = songdetailRef.current?.id || playsong?.id;
+        const availableSongs =
+          Array.isArray(q) && q.length > 1
+            ? q.filter((s: any) => String(s?.id) !== String(currentId))
+            : [];
+
+        if (availableSongs.length > 0) {
+          const randomIndex = Math.floor(Math.random() * availableSongs.length);
+          const nextSong = availableSongs[randomIndex];
+          navigation.setParams({ id: nextSong.id } as any);
+          setSongDetail(nextSong);
+          prepareLyrics(nextSong);
+          setCurrentPosition(0);
+          setActiveLyricIndex(0);
+          await playSongItem(nextSong);
+          return;
+        }
+
         await getrendomsong();
         return;
       }
 
-      // 2. Playlist queue has next song
+      // 2. Regular Next: Queue wrap-around if repeat 'all' at the end of playlist
       const q = playlistQueueRef.current;
       const qIndex = playlistIndexRef.current;
-      if (Array.isArray(q) && q.length > 1 && qIndex < q.length - 1) {
-        await skipToNextTrack(dispatch);
+      if (
+        repeatModeRef.current === 'all' &&
+        Array.isArray(q) &&
+        q.length > 1 &&
+        qIndex >= q.length - 1
+      ) {
+        const firstSong = q[0];
+        navigation.setParams({ id: firstSong.id } as any);
+        setSongDetail(firstSong);
+        prepareLyrics(firstSong);
+        setCurrentPosition(0);
+        setActiveLyricIndex(0);
+        await playSongItem(firstSong);
         return;
       }
 
-      // 3. Playlist queue at end and repeat mode is 'all'
-      if (Array.isArray(q) && q.length > 1 && repeatModeRef.current === 'all') {
-        await skipToNextTrack(dispatch);
-        return;
-      }
-
-      // 4. Play next adjacent song if available
-      if (adjectnextdata?.id) {
-        await getSongDetail(adjectnextdata.id);
-        return;
-      }
-
-      // 5. Playlist queue fallback
-      if (Array.isArray(q) && q.length > 1) {
-        await skipToNextTrack(dispatch);
-        return;
-      }
-
-      // 6. When no next song gets: load a random song
-      console.log('No next song available, fetching random song...');
-      await getrendomsong();
+      // 3. Regular Next: skipToNextTrack (preloaded native item or adjacent API)
+      await skipToNextTrack(dispatch);
     } catch (error) {
-      console.log('Next track error:', error);
-      await getrendomsong();
+      console.log('handleNext error:', error);
     } finally {
       setTimeout(() => {
         isAutoNextingRef.current = false;
-      }, 800);
+      }, 500);
     }
   };
+
   const toggleRepeatMode = () => {
     const nextMode: RepeatMode =
       repeatMode === 'off' ? 'one' : repeatMode === 'one' ? 'all' : 'off';
@@ -1868,9 +2260,9 @@ const AudioRec = () => {
                   activeOpacity={0.85}
                   disabled={screenLoading || type === 'recordings'}
                   onPress={() => {
-                      dispatch(setHideMiniPlayer(true));
+                    dispatch(setHideMiniPlayer(true));
                     if (type !== 'recordings') {
-                    
+
                       navigation.navigate('Recording', {
                         prevScreen: '.',
                         data: songdetail,

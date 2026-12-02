@@ -7320,7 +7320,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       return () => {
         dispatch(setHideMiniPlayer(false));
       };
-    }, [dispatch])
+    }, [dispatch, data, navigation])
   );
 
 
@@ -7677,8 +7677,6 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
   // Preload instrumental on mount
 
-
-  // ── Start Recording ────────────────────────────────────────────────────────
   const startRecording = async () => {
     try {
       await requestMicPermission();
@@ -7706,48 +7704,52 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       instrumentalOffsetMsRef.current = 0;
       isStoppingRef.current = false;
 
-
+      // Start instrumental player if available
+      // if (instrumentalUrl) {
+      //   setInstrumentalLoading(true);
+      //   try {
+      //     await Sound.startPlayer(instrumentalUrl);
+      //     instrumentalStartedAtRef.current = Date.now();
+      //     isPlayingRef.current = true;
+      //     hasStartedRef.current = true;
+      //   } catch (audioErr) {
+      //     console.log('Error starting instrumental:', audioErr);
+      //     dispatch(
+      //       showToast({
+      //         visible: true,
+      //         message: t('Failed to load instrumental music') || 'فشل تحميل الموسيقى',
+      //         type: 'error',
+      //       }),
+      //     );
+      //   } finally {
+      //     setInstrumentalLoading(false);
+      //   }
+      // }
 
       if (instrumentalUrl) {
         setInstrumentalLoading(true);
-
-
-        // try {
-        //   await preloadPromiseRef.current;          // already done in most cases
-        //   try {
-        //     if (preloadedRef.current) {
-        //       await Sound.resumePlayer();           // instant
-        //     } else {
-        //       await Sound.startPlayer(instrumentalUrl); // fallback
-        //     }
-        //     instrumentalStartedAtRef.current = Date.now();
-        //     isPlayingRef.current = true;
-        //     hasStartedRef.current = true;
-        //   } catch (audioErr) {
-        //     console.log('Error starting instrumental:', audioErr);
-        //     dispatch(
-        //       showToast({
-        //         visible: true,
-        //         message: t('Failed to load instrumental music') || 'فشل تحميل الموسيقى',
-        //         type: 'error',
-        //       }),
-        //     );
-        //   }
-        // } 
-
         try {
-          const url = instrumentalUrlRef.current!;
-          if (preloadedRef.current && preloadedUrlRef.current === url) {
-            await Sound.resumePlayer();                      // instant, correct track
-          } else {
-            try { await Sound.stopPlayer(); } catch (_) { }  // drop any old track
-            await Sound.startPlayer(url);
+          await preloadPromiseRef.current;          // already done in most cases
+          try {
+            if (preloadedRef.current) {
+              await Sound.resumePlayer();           // instant
+            } else {
+              await Sound.startPlayer(instrumentalUrl); // fallback
+            }
+            instrumentalStartedAtRef.current = Date.now();
+            isPlayingRef.current = true;
+            hasStartedRef.current = true;
+          } catch (audioErr) {
+            console.log('Error starting instrumental:', audioErr);
+            dispatch(
+              showToast({
+                visible: true,
+                message: t('Failed to load instrumental music') || 'فشل تحميل الموسيقى',
+                type: 'error',
+              }),
+            );
           }
-          instrumentalStartedAtRef.current = Date.now();
-          isPlayingRef.current = true;
-          hasStartedRef.current = true;
-        }
-        finally {
+        } finally {
           setInstrumentalLoading(false);
         }
       }
@@ -7813,7 +7815,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         }
       }, 100);
     } catch (e) {
-      // console.log('startRecording error:', e);
+      console.log('startRecording error:', e);
       if (recordTimerRef.current) {
         clearInterval(recordTimerRef.current);
         recordTimerRef.current = null;
@@ -7825,6 +7827,153 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       setInstrumentalLoading(false);
     }
   };
+  // // ── Start Recording ────────────────────────────────────────────────────────
+  // const startRecording = async () => { 
+  //   try {
+  //     await requestMicPermission();
+  //     //   startPlayingMusic()
+  //     try { await Sound.stopRecorder(); Sound.removeRecordBackListener(); } catch (_) { }
+  //     // try { await Sound.stopPlayer(); } catch (_) { }
+  //     try { await TrackPlayer.stop(); await TrackPlayer.seekTo(0); } catch (_) { }
+
+  //     if (recordTimerRef.current) {
+  //       clearInterval(recordTimerRef.current);
+  //       recordTimerRef.current = null;
+  //     }
+  //     setSaved(false);
+  //     setPath('');
+  //     setRecPercentage(0);
+  //     setRecordTime('00:00');
+  //     setPlaybackPositionMs(0);
+  //     setActiveLyricIndex(0);
+  //     setIsPaused(false);
+  //     isPausedRef.current = false;
+  //     pauseStartTimeRef.current = 0;
+  //     isPlayingRef.current = false;
+  //     hasStartedRef.current = false;
+  //     instrumentalStartedAtRef.current = 0;
+  //     instrumentalOffsetMsRef.current = 0;
+  //     isStoppingRef.current = false;
+
+
+
+  //     if (instrumentalUrl) {
+  //       setInstrumentalLoading(true);
+
+
+  //       // try {
+  //       //   await preloadPromiseRef.current;          // already done in most cases
+  //       //   try {
+  //       //     if (preloadedRef.current) {
+  //       //       await Sound.resumePlayer();           // instant
+  //       //     } else {
+  //       //       await Sound.startPlayer(instrumentalUrl); // fallback
+  //       //     }
+  //       //     instrumentalStartedAtRef.current = Date.now();
+  //       //     isPlayingRef.current = true;
+  //       //     hasStartedRef.current = true;
+  //       //   } catch (audioErr) {
+  //       //     console.log('Error starting instrumental:', audioErr);
+  //       //     dispatch(
+  //       //       showToast({
+  //       //         visible: true,
+  //       //         message: t('Failed to load instrumental music') || 'فشل تحميل الموسيقى',
+  //       //         type: 'error',
+  //       //       }),
+  //       //     );
+  //       //   }
+  //       // } 
+
+  //       try {
+  //         const url = instrumentalUrlRef.current!;
+  //         if (preloadedRef.current && preloadedUrlRef.current === url) {
+  //           await Sound.resumePlayer();                      // instant, correct track
+  //         } else {
+  //           try { await Sound.stopPlayer(); } catch (_) { }  // drop any old track
+  //           await Sound.startPlayer(url);
+  //         }
+  //         instrumentalStartedAtRef.current = Date.now();
+  //         isPlayingRef.current = true;
+  //         hasStartedRef.current = true;
+  //       }
+  //       finally {
+  //         setInstrumentalLoading(false);
+  //       }
+  //     }
+  //     const audioSet: AudioSet | undefined = noiseCancelEnabled
+  //       ? {
+  //         AudioSourceAndroid: AudioSourceAndroidType.VOICE_COMMUNICATION,
+  //         AudioEncoderAndroid: AudioEncoderAndroidType.AAC,
+  //         AudioSamplingRate: 44100,
+  //         AudioChannels: 1,
+  //         AVModeIOS: 'voiceChat',
+  //         AVSampleRateKeyIOS: 44100,
+  //         AVNumberOfChannelsKeyIOS: 1,
+  //         AVEncoderAudioQualityKeyIOS: AVEncoderAudioQualityIOSType.high,
+  //       }
+  //       : undefined;
+
+  //     await Sound.startRecorder(undefined, audioSet);
+  //     setRecording(true);
+  //     isRecordingRef.current = true;
+
+  //     const recorderStartedAt = Date.now();
+  //     instrumentalOffsetMsRef.current = instrumentalStartedAtRef.current > 0
+  //       ? Math.max(0, recorderStartedAt - instrumentalStartedAtRef.current)
+  //       : 0;
+
+  //     // ONE clock for timer + lyrics: anchored to when the music started
+  //     // (or the mic, for acapella). Pause/resume, drift sync and lyric taps
+  //     // all shift this same ref, so the timer never jumps.
+  //     recordStartTimeRef.current =
+  //       instrumentalStartedAtRef.current > 0
+  //         ? instrumentalStartedAtRef.current
+  //         : recorderStartedAt;
+
+  //     let lastReportedSec = -1;
+
+  //     // 100 ms is smooth enough for word highlights and halves the re-renders.
+  //     recordTimerRef.current = setInterval(() => {
+  //       if (isPausedRef.current) return;
+
+  //       const elapsedMs = Math.max(0, Date.now() - recordStartTimeRef.current);
+  //       const elapsedSec = Math.floor(elapsedMs / 1000);
+
+  //       // Fluid real-time playback position drives lyrics & progress bar
+  //       setPlaybackPositionMs(elapsedMs);
+
+  //       if (elapsedSec !== lastReportedSec) {
+  //         lastReportedSec = elapsedSec;
+  //         const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+  //         const secs = String(elapsedSec % 60).padStart(2, '0');
+  //         setRecordTime(`${mins}:${secs}`);
+  //       }
+
+  //       if (targetDurationMsRef.current > 0) {
+  //         setRecPercentage(Math.min(100, Math.floor((elapsedMs / targetDurationMsRef.current) * 100)));
+  //       }
+
+  //       const effectiveDur = instrumentalDurationMsRef.current > 0
+  //         ? instrumentalDurationMsRef.current
+  //         : (initialDurationMs > 0 ? initialDurationMs : 0);
+
+  //       if (instrumentalUrl && effectiveDur > 0 && elapsedMs >= effectiveDur && isRecordingRef.current && !isStoppingRef.current) {
+  //         stopRecordingRef.current?.();
+  //       }
+  //     }, 100);
+  //   } catch (e) {
+  //     // console.log('startRecording error:', e);
+  //     if (recordTimerRef.current) {
+  //       clearInterval(recordTimerRef.current);
+  //       recordTimerRef.current = null;
+  //     }
+  //     setRecording(false);
+  //     isRecordingRef.current = false;
+  //     setIsPaused(false);
+  //     isPausedRef.current = false;
+  //     setInstrumentalLoading(false);
+  //   }
+  // };
 
   // ── Stop Recording ─────────────────────────────────────────────────────────
   const stopRecording = async () => {
@@ -7842,7 +7991,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         throw new Error('No vocal recording file created.');
       }
       // console.log('Recording stopped, file path:', result);
-      
+
       setPath(result);
       takeUploadIdRef.current = null;
       fallbackSongIdRef.current = null;
