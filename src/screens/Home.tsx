@@ -1087,7 +1087,7 @@ const SongCard = ({
                   : 'center', alignItems: 'center', borderRadius: 8
               }}
             >
-              <AppText style={styles.newReleaseText}>NEW</AppText>
+              <AppText style={styles.newReleaseText}>{t('Home.NEW')}</AppText>
             </LinearGradient>
           </View>
         )}

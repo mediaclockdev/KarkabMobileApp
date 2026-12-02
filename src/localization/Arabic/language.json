@@ -182,7 +182,9 @@
     "Noresultsfound": "لم يتم العثور على نتائج",
     "Noitemsfound": "لم يتم العثور على عناصر",
     "Nomatchesfor": "لا توجد نتائج مطابقة لـ",
-    "Therearenoitemstodisplayrightnow": "لا توجد عناصر لعرضها حاليًا."
+    "Therearenoitemstodisplayrightnow": "لا توجد عناصر لعرضها حاليًا.",
+    "Song": "أغنية",
+    "NEW": "جديد"
   },
   "Search": {
     "whatwouldtosingtoday?": "ما الأغنية التي ترغب في غنائها اليوم؟",

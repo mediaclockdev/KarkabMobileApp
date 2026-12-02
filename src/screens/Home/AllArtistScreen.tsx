@@ -52,10 +52,10 @@ const AllArtistScreen = () => {
         useState<FilterType>('Latest');
     const [loading, setLoading] = useState(false);
 
-     const route = useRoute();
+    const route = useRoute();
 
-const params = route.params as { previousScreen?: string } | undefined;
-const previousScreen = params?.previousScreen;
+    const params = route.params as { previousScreen?: string } | undefined;
+    const previousScreen = params?.previousScreen;
     console.log("previousScreen previousScreen", previousScreen)
     /**
      * ---------------------------------------------------------
@@ -403,7 +403,7 @@ const previousScreen = params?.previousScreen;
                         marginTop={4}
                         textAlign="center">
                         {songsCount}{' '}
-                        {songsCount === 1 ? 'Song' : 'Songs'}
+                        {songsCount === 1 ? t('Home.Song') : t('Home.Songs')}
                     </AppText>
 
                 </View>
@@ -457,18 +457,18 @@ const previousScreen = params?.previousScreen;
 
 
 
-const handleBack = () => {
-  if (previousScreen) {
-    navigation.navigate(previousScreen);
-    return;
-  }
+    const handleBack = () => {
+        if (previousScreen) {
+            navigation.navigate(previousScreen);
+            return;
+        }
 
-  if (navigation.canGoBack()) {
-    navigation.goBack();
-  }
-};
+        if (navigation.canGoBack()) {
+            navigation.goBack();
+        }
+    };
 
- 
+
 
     return (
         <SafeAreaView
@@ -500,7 +500,7 @@ const handleBack = () => {
                     fontSize={18}
                     fontWeight="600"
                     fontFamily={Inter.semibold}>
-                    Artists
+                    {t('Home.Artists')}
                 </AppText>
 
                 <View style={styles.headerRight} />
@@ -523,7 +523,7 @@ const handleBack = () => {
                     fontSize={14}
                     fontWeight="600"
                     fontFamily={Inter.semibold}>
-                    All Artists
+                    {t('Search.AllArtists')}
                 </AppText>
 
                 <AppText
@@ -535,7 +535,7 @@ const handleBack = () => {
                     {displayedArtists.length}{' '}
                     {displayedArtists.length === 1
                         ? 'Artist'
-                        : 'Artists'}
+                        : t('Home.Artists')}
                 </AppText>
             </View>
 

@@ -9232,10 +9232,19 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
             </View>
 
             <View style={S.featureRow}>
-              {[
-                { icon: Images.mics, title: t('Recording.FreestyleVocals'), desc: t('Recording.Recordcleanvocalsanytime') },
-                { icon: Images.bstar, title: t('Recording.WordSyncLyrics'), desc: t('Recording.Realtimekaraokehighlights') },
-                { icon: Logo.share, title: t('Recording.SaveShareRecord'), desc: t('Recording.Exportandshareyoursongs') },
+              {[{
+                icon: Logo.share, title: t('Recording.SaveShareRecord'),
+                //  desc: t('Recording.Exportandshareyoursongs') 
+                desc: ''
+              },
+
+              { icon: Images.bstar, title: t('Recording.WordSyncLyrics'), desc: t('Recording.Realtimekaraokehighlights') },
+
+              {
+                icon: Images.mics, title: t('Recording.FreestyleVocals'),
+                //  desc: t('Recording.Recordcleanvocalsanytime') 
+                desc: ''
+              },
               ].map(f => (
                 <View key={f.title} style={S.featureCard}>
                   <AppImage source={f.icon} height={24} width={24} tintColor={color.darkthemetext} style={{ marginBottom: 6 }} resizeMode="contain" />

@@ -92,7 +92,7 @@ const PopularSongs: React.FC<PopularSongsProps> = ({
                         </AppText>
 
                         <AppText
-                            color="#D4AF37"
+                            color="#FFFFFF"
                             fontSize={11}
                             fontFamily={Inter.medium}
                             marginTop={4}

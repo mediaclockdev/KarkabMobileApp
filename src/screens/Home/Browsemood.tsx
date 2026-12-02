@@ -205,7 +205,7 @@ export default function Browsemood() {
 
                                 <Text style={styles.subtitle}>
                                     {"  "} {t('Home.Exploreplayliststhatmatchyour')}
-                                    <Text style={{ color: '#D4AF37' }}>
+                                    <Text style={{ color: '#FF741D' }}>
                                         {' '}{t('Home.feelings')}
                                     </Text>
                                     .
@@ -385,7 +385,7 @@ export default function Browsemood() {
 
                                                 />
                                                 <Text style={styles.songCount}>
-                                                    {item.songsCount} Songs
+                                                    {item.songsCount} {t('Home.Songs')}
                                                 </Text>
                                             </View>
                                         </View>
@@ -446,9 +446,9 @@ const styles = StyleSheet.create({
     },
 
     subtitle: {
-        color: '#999',
+        color: '#FF741D',
         marginTop: 2,
-        fontSize: 10,
+        fontSize: 12,
         fontFamily: Inter.regular,
         textAlign: 'left'
     },

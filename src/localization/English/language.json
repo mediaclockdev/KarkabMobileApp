@@ -183,7 +183,9 @@
     "Noresultsfound": "No results found",
     "Noitemsfound": "No items found",
     "Nomatchesfor": "No matches for",
-    "Therearenoitemstodisplayrightnow": "There are no items to display right now."
+    "Therearenoitemstodisplayrightnow": "There are no items to display right now.",
+    "Song": "Song",
+    "NEW": "NEW"
   },
   "Search": {
     "whatwouldtosingtoday?": "What would you like to sing today?",
