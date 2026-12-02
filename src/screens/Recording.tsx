@@ -7106,7 +7106,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
   const route = useRoute<any>();
   const data = propData ?? route?.params?.data;
 
-  console.log("route databbbb", data)
+  // console.log("route databbbb", data)
 
   // Headphone state
   const { result: headphonesConnected } = useIsHeadphonesConnected();
@@ -7157,7 +7157,8 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
   const [isUploading, setIsUploading] = useState(false);
   const [lyricFontSize, setLyricFontSize] = useState(0); // offset: -4 to +8
   const [autoScroll, setAutoScroll] = useState(true);
-  const [noiseCancelEnabled, setNoiseCancelEnabled] = useState(true);
+  const [noiseCancelEnabled, setNoiseCancelEnabled] = useState(false);
+  // const [noiseCancelEnabled, setNoiseCancelEnabled] = useState(true);
   const lyricsListRef = useRef<FlatList<LyricLine>>(null);
   // Recording name for review screen
   const [recordingName, setRecordingName] = useState('');
@@ -7236,7 +7237,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
     (typeof data?.karaoke_url === 'string' && data.karaoke_url.trim() !== 'null' && data.karaoke_url.trim() !== 'undefined' && data.karaoke_url.trim()) ||
     (typeof data?.song?.instrumental_song === 'string' && data.song.instrumental_song.trim() !== 'null' && data.song.instrumental_song.trim()) ||
     (typeof data?.song?.instrumental_wav === 'string' && data.song.instrumental_wav.trim() !== 'null' && data.song.instrumental_wav.trim());
-  console.log(" rawInstrumentalrawInstrumental", rawInstrumental)
+  // console.log(" rawInstrumentalrawInstrumental", rawInstrumental)
   const instrumentalUrl = getCleanAudioUrl(rawInstrumental);
 
   const instrumentalUrlRef = useRef<string | undefined>(instrumentalUrl);
@@ -7538,7 +7539,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         setLyricsLines(parsedLines);
         setActiveLyricIndex(0);
 
-        console.log('Parsed timestamped lyrics:', parsedLines.length);
+        // console.log('Parsed timestamped lyrics:', parsedLines.length);
 
         return;
       }
@@ -7548,7 +7549,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         setLyricsLines([]);
         setActiveLyricIndex(0);
 
-        console.log('No lyrics_timestamps available for song:', song?.id);
+        // console.log('No lyrics_timestamps available for song:', song?.id);
       }
 
 
@@ -7601,7 +7602,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       isPausedRef.current = true;
       setIsPaused(true);
     } catch (e) {
-      console.log('pauseRecorder error:', e);
+      // console.log('pauseRecorder error:', e);
     }
   };
 
@@ -7628,7 +7629,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       isPausedRef.current = false;
       setIsPaused(false);
     } catch (e) {
-      console.log('resumeRecorder error:', e);
+      // console.log('resumeRecorder error:', e);
     }
   };
 
@@ -7670,7 +7671,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         preloadedUrlRef.current = url;
       }
     } catch (e) {
-      console.log('preload error:', e);
+      // console.log('preload error:', e);
     }
   };
 
@@ -7812,7 +7813,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         }
       }, 100);
     } catch (e) {
-      console.log('startRecording error:', e);
+      // console.log('startRecording error:', e);
       if (recordTimerRef.current) {
         clearInterval(recordTimerRef.current);
         recordTimerRef.current = null;
@@ -7840,7 +7841,8 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       if (!result || typeof result !== 'string') {
         throw new Error('No vocal recording file created.');
       }
-
+      // console.log('Recording stopped, file path:', result);
+      
       setPath(result);
       takeUploadIdRef.current = null;
       fallbackSongIdRef.current = null;
@@ -7860,7 +7862,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         hasStartedRef.current = false;
       } catch (_) { }
     } catch (e) {
-      console.log('stopRecording error:', e);
+      // console.log('stopRecording error:', e);
       if (recordTimerRef.current) {
         clearInterval(recordTimerRef.current);
         recordTimerRef.current = null;
@@ -8005,7 +8007,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       setPreviewPlaying(true);
     } catch (error) {
       if (session && session.closed) return;
-      console.log('Recording review playback failed:', error);
+      // console.log('Recording review playback failed:', error);
       releaseReview();
       dispatch(showToast({
         visible: true, type: 'error',
@@ -8135,11 +8137,13 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       // Build fresh multipart data for each attempt using the same take.
       const buildFormData = () => {
         const formData = new FormData();
+        // console.log("is_headphoneis_headphoneis_headphone",isHeadphoneConnected)
 
         formData.append('song_id', songId);
         formData.append('status', visibility);
         formData.append('album_name', songAlbum);
         formData.append('title', songTitle);
+        // formData.append('is_headphone', 'no');
         formData.append('is_headphone', isHeadphoneConnected ? 'yes' : 'no');
         formData.append(
           'noise_cancellation',
@@ -8154,7 +8158,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         } as any);
 
         formData.append('mix_audio', instrumentalUrl ? 'true' : 'false');
-
+        // console.log('Uploading recording with mix_audio:', instrumentalUrl ? 'true' : 'false', instrumentalUrl, "full formadata", formData);
         if (instrumentalUrl) {
           formData.append('instrumental_url', instrumentalUrl);
           formData.append('instrumental_offset_ms', String(offsetMs));
@@ -8178,11 +8182,11 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         let bytesSent = 0;
         let lastLoggedPercent = -1;
 
-        console.log('[Upload] Started', {
-          uploadId,
-          songId,
-          attempt: attempt + 1,
-        });
+        // console.log('[Upload] Started', {
+        //   uploadId,
+        //   songId,
+        //   attempt: attempt + 1,
+        // });
         let totalBytes: number | undefined;
         let sampleStartedAt = startedAt;
         let sampleBytes = 0;
@@ -8214,14 +8218,14 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
           if (slow && !slowToastShown) {
             slowToastShown = true;
 
-            console.log('Recording upload is progressing slowly', {
-              uploadId,
-              songId,
-              attempt: attempt + 1,
-              bytesSent,
-              totalBytes,
-              reportedKiBPerSecond: Math.round(bytesPerSecond / 1024),
-            });
+            // console.log('Recording upload is progressing slowly', {
+            //   uploadId,
+            //   songId,
+            //   attempt: attempt + 1,
+            //   bytesSent,
+            //   totalBytes,
+            //   reportedKiBPerSecond: Math.round(bytesPerSecond / 1024),
+            // });
 
             dispatch(showToast({
               visible: true,
@@ -8253,10 +8257,10 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
                 if (typeof total !== 'number' || total <= 0) {
                   if (lastLoggedPercent === -1) {
-                    console.log('[Upload] Sending file; total size unavailable', {
-                      uploadId,
-                      bytesSent: loaded,
-                    });
+                    // console.log('[Upload] Sending file; total size unavailable', {
+                    //   uploadId,
+                    //   bytesSent: loaded,
+                    // });
                     lastLoggedPercent = 0;
                   }
                   return;
@@ -8270,12 +8274,12 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
                   percent >= lastLoggedPercent + 10 ||
                   (percent === 100 && lastLoggedPercent !== 100)
                 ) {
-                  console.log(`[Upload] ${percent}%`, {
-                    uploadId,
-                    bytesSent: loaded,
-                    totalBytes: total,
-                    elapsedMs: Date.now() - startedAt,
-                  });
+                  // console.log(`[Upload] ${percent}%`, {
+                  //   uploadId,
+                  //   bytesSent: loaded,
+                  //   totalBytes: total,
+                  //   elapsedMs: Date.now() - startedAt,
+                  // });
                   lastLoggedPercent = percent;
                 }
 
@@ -8298,10 +8302,10 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
             return;
           }
 
-          console.log('[Upload] Server confirmed save', {
-            uploadId,
-            elapsedMs: Date.now() - startedAt,
-          });
+          // console.log('[Upload] Server confirmed save', {
+          //   uploadId,
+          //   elapsedMs: Date.now() - startedAt,
+          // });
 
           setSaved(true);
           setSaveModalVisible(false);
@@ -8328,20 +8332,20 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
           const failure = (error ?? {}) as UploadFailure;
           const delayMs = retryDelays[attempt];
 
-          console.log('Recording upload failed', {
-            uploadId,
-            songId,
-            platform: Platform.OS,
-            attempt: attempt + 1,
-            elapsedMs: Date.now() - startedAt,
-            bytesSent,
-            totalBytes,
-            code: failure.code,
-            httpStatus: failure.status,
-            message: failure.originalMessage || failure.message,
-            hasCover: Boolean(albumPicture?.uri),
-            hasInstrumental: Boolean(instrumentalUrl),
-          });
+          // console.log('Recording upload failed', {
+          //   uploadId,
+          //   songId,
+          //   platform: Platform.OS,
+          //   attempt: attempt + 1,
+          //   elapsedMs: Date.now() - startedAt,
+          //   bytesSent,
+          //   totalBytes,
+          //   code: failure.code,
+          //   httpStatus: failure.status,
+          //   message: failure.originalMessage || failure.message,
+          //   hasCover: Boolean(albumPicture?.uri),
+          //   hasInstrumental: Boolean(instrumentalUrl),
+          // });
 
           if (delayMs === undefined || !canRetryUpload(failure)) {
             throw error;

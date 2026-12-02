@@ -252,30 +252,36 @@ const AudioRec = () => {
     }, [dispatch])
   );
 
-  useEffect(() => {
-    console.log(id, type, "kkkkkkkkk");
-    const activeSongId = id || playsong?.id;
-    if (!activeSongId) {
-      getrendomsong();
-      return;
-    }
+  useFocusEffect(
+    useCallback(() => {
+      console.log(id, type, "song ID and type from route params");
+      const activeSongId = id || playsong?.id;
+      if (!activeSongId) {
+        getrendomsong();
+        return;
+      }
 
-    if (songdetail?.id && activeSongId.toString() === songdetail.id.toString()) {
-      return;
-    }
+      if (songdetail?.id && activeSongId.toString() === songdetail.id.toString()) {
+        return;
+      }
 
-    const isRecording =
-      type === 'recordings' ||
-      playsong?.recording_url ||
-      playsong?.recordingUrl ||
-      playsong?.type === 'recordings';
+      const isRecording =
+        type === 'recordings' ||
+        playsong?.recording_url ||
+        playsong?.recordingUrl ||
+        playsong?.type === 'recordings';
 
-    if (isRecording) {
-      getrecDetail(activeSongId);
-    } else {
-      getSongDetail(activeSongId);
-    }
-  }, [id, type]);
+      if (isRecording) {
+        console.log('Fetching recording details for song ID:', activeSongId, isRecording);
+        getrecDetail(activeSongId);
+      } else {
+        console.log('Fetching recording details for song ID:', activeSongId, isRecording);
+
+        getSongDetail(activeSongId);
+      }
+    }, [id, type])
+  );
+
 
   // 🔄 Sync AudioRec state when song changes via remote controls (lock screen, notification, bluetooth, carplay)
   useEffect(() => {
@@ -285,7 +291,7 @@ const AudioRec = () => {
       (!songdetail?.id && !screenLoading) ||
       (songdetail?.id && playsong.id.toString() !== songdetail.id.toString())
     ) {
-      console.log('🎧 [AudioRec] Synchronizing with remote song switch:', playsong);
+      // console.log('🎧 [AudioRec] Synchronizing with remote song switch:', playsong);
       setSongDetail(playsong);
       prepareLyrics(playsong);
       if (type !== 'recordings') {
@@ -356,7 +362,7 @@ const AudioRec = () => {
           }
         }
       } catch (e) {
-        console.log('Progress error:', e);
+        // console.log('Progress error:', e);
       }
     }, 100);
 
@@ -569,7 +575,7 @@ const AudioRec = () => {
 
 
   const prepareLyrics = async (song: any) => {
-    console.log(song, "kkkkkkkkk")
+    console.log(song, "prepareLyrics for song ")
     try {
       const timestamps: LyricTimestamp[] = Array.isArray(
         song?.lyrics_timestamps
@@ -628,7 +634,7 @@ const AudioRec = () => {
         setLyricsLines(parsedLines);
         setActiveLyricIndex(0);
 
-        console.log('Parsed timestamped lyrics:', parsedLines.length);
+        // console.log('Parsed timestamped lyrics:', parsedLines.length);
 
         return;
       }
@@ -638,7 +644,7 @@ const AudioRec = () => {
         setLyricsLines([]);
         setActiveLyricIndex(0);
 
-        console.log('No lyrics_timestamps available for song:', song?.id);
+        // console.log('No lyrics_timestamps available for song:', song?.id);
       }
 
 
@@ -661,7 +667,7 @@ const AudioRec = () => {
 
       await playTrackSong(song, true);
     } catch (error) {
-      console.log('PLAY ERROR:', error);
+      // console.log('PLAY ERROR:', error);
     }
   };
 
@@ -690,11 +696,11 @@ const AudioRec = () => {
       );
       return;
     }
-    console.log('Audio mode:', nextMode);
-    console.log('Original song:', songdetail?.original_song);
-    console.log('Instrumental song:', songdetail?.instrumental_song);
-    console.log('Instrumental WAV:', songdetail?.instrumental_wav);
-    console.log('Selected audio URL:', audioUrl);
+    // console.log('Audio mode:', nextMode);
+    // console.log('Original song:', songdetail?.original_song);
+    // console.log('Instrumental song:', songdetail?.instrumental_song);
+    // console.log('Instrumental WAV:', songdetail?.instrumental_wav);
+    // console.log('Selected audio URL:', audioUrl);
     try {
       setIsSwitchingAudio(true);
 
@@ -745,7 +751,7 @@ const AudioRec = () => {
     try {
       setScreenLoading(true);
       const response = await ApiService.get(apiUrls.singlesongdetail(songid));
-      console.log(response, 'kkkknnnnmmsssss');
+      console.log(response, 'getSongDetail respopnse from API ');
       if ((response as any).data?.success) {
         const song = (response as any).data.song;
         setSongDetail(song);
@@ -1303,6 +1309,7 @@ const AudioRec = () => {
             color="#FFFFFF"
             fontSize={15}
             fontWeight="600"
+
             fontFamily={Inter.semibold}
           >
 
@@ -1614,6 +1621,7 @@ const AudioRec = () => {
                             fontSize={(isActive ? 24 : 20) * textSizeMultiplier}
                             fontWeight={isActive ? '800' : '600'}
                             fontFamily={Inter.bold}
+                            textAlign="center"
                             style={styles.fullLyricText}
                           >
                             {isActive && item.words && item.words.length > 0 ? (
@@ -1860,7 +1868,9 @@ const AudioRec = () => {
                   activeOpacity={0.85}
                   disabled={screenLoading || type === 'recordings'}
                   onPress={() => {
+                      dispatch(setHideMiniPlayer(true));
                     if (type !== 'recordings') {
+                    
                       navigation.navigate('Recording', {
                         prevScreen: '.',
                         data: songdetail,
