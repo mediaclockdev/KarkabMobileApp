@@ -2059,7 +2059,8 @@ const AudioRec = () => {
                 <TouchableOpacity
                   activeOpacity={0.85}
                   disabled={screenLoading || type === 'recordings'}
-                  onPress={() => {
+                  onPress={async () => {
+                    await dispatch(setHideMiniPlayer(true));
                     if (type !== 'recordings') {
                       navigation.navigate('Recording', {
                         prevScreen: '.',

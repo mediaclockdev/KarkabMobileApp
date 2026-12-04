@@ -13,6 +13,7 @@ import AppImage from './AppImage';
 import { Inter } from '../../share/constants/fonts';
 import { Logo } from '../constants/media';
 import color from '../constants/color';
+import { useTranslation } from 'react-i18next';
 
 interface Artist {
     id: string;
@@ -38,7 +39,7 @@ const PeopleWhoSang = ({
     onPlay,
 }: PeopleWhoSangProps) => {
     const { width } = useWindowDimensions();
-
+    const { t } = useTranslation();
     const renderArtist = ({ item }: { item: Artist }) => {
         const isLive = item?.public_request_status === 'approved';
 
@@ -167,7 +168,8 @@ const PeopleWhoSang = ({
                             fontFamily={Inter.medium}
                             marginTop={10}
                         >
-                            No recorded songs found
+                            {t('Home.PeopleWhoSangempty')}
+
                         </AppText>
                     </View>
                 }

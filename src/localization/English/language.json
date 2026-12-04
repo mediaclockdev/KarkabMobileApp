@@ -185,7 +185,8 @@
     "Nomatchesfor": "No matches for",
     "Therearenoitemstodisplayrightnow": "There are no items to display right now.",
     "Song": "Song",
-    "NEW": "NEW"
+    "NEW": "NEW",
+    "PeopleWhoSangempty": " Be the first to share your voice with Karkab Community 🎤"
   },
   "Search": {
     "whatwouldtosingtoday?": "What would you like to sing today?",
@@ -428,7 +429,9 @@
     "Singalongwithmusicandsynchronisedlyrics": "Sing along with music and synchronised lyrics.",
     "StartFreestyleRecording": "Start Freestyle Recording",
     "FreestyleRecording": "Freestyle Recording",
-    "Recordyourvoicewithoutbacklyrics": "Record your voice without backing music or on-screen lyrics."
+    "Recordyourvoicewithoutbacklyrics": "Record your voice without backing music or on-screen lyrics.",
+    "ofsong": "of song",
+    "recorded": "recorded"
   },
   "BottomTab": {
     "Home": "Home",

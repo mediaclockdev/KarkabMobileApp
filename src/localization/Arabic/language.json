@@ -261,7 +261,7 @@
     "LYRICS": "كلمات الأغنية",
     "Lyricsarenotavailablefortherecordedsong": "هذه أغنية سجلها أحد المستخدمين، لذا لا تتوفر لها كلمات. إذا كنت ترغب في عرض كلمات الأغنية أثناء الاستماع، يرجى تشغيل نسخة رسمية من أغنية الفنان بدلاً من ذلك.",
     "Lyricsnotavailableforthissong": "كلمات هذه الأغنية غير متاحة",
-    "Singthissong": "غَنِّ هذه الأغنية",
+    "Singthissong": "غنىّ هذه الأغنية",
     "Prepareinstrumentalandlyrics": "تجهيز الموسيقى وكلمات الأغنية",
     "Editprofile": "تعديل الملف الشخصي",
     "characters": "الأحرف"
@@ -425,7 +425,10 @@
     "Singalongwithmusicandsynchronisedlyrics": "غنِّ مع الموسيقى والكلمات المتزامنة.",
     "StartFreestyleRecording": "ابدأ التسجيل الحر",
     "FreestyleRecording": "التسجيل الحر",
-    "Recordyourvoicewithoutbacklyrics": "سجّل صوتك بدون موسيقى مصاحبة أو كلمات على الشاشة."
+    "Recordyourvoicewithoutbacklyrics": "سجّل صوتك بدون موسيقى مصاحبة أو كلمات على الشاشة.",
+    "ofsong": "من الأغنية",
+    "recorded": "تم التسجيل",
+    "PeopleWhoSangempty": "خلّي صوتك أول مشاركة في مجتمع كركاب 🎤 اختار أغنية، سجّل بصوتك، واطلب نشر تسجيلك للمجتمع."
   },
   "BottomTab": {
     "Home": "الرئيسية",
