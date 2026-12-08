@@ -186,7 +186,9 @@
     "Therearenoitemstodisplayrightnow": "There are no items to display right now.",
     "Song": "Song",
     "NEW": "NEW",
-    "PeopleWhoSangempty": " Be the first to share your voice with Karkab Community 🎤"
+    "PeopleWhoSangempty": " Be the first to share your voice with Karkab Community 🎤",
+    "Chooseasong": "Choose a song",
+    "PeopleWhoSangEmptyDescription": "Choose a song, record your version, and request to share it with the community."
   },
   "Search": {
     "whatwouldtosingtoday?": "What would you like to sing today?",

@@ -184,7 +184,10 @@
     "Nomatchesfor": "لا توجد نتائج مطابقة لـ",
     "Therearenoitemstodisplayrightnow": "لا توجد عناصر لعرضها حاليًا.",
     "Song": "أغنية",
-    "NEW": "جديد"
+    "NEW": "جديد",
+    "PeopleWhoSangempty": "  خلّي صوتك أول مشاركة في مجتمع كركاب 🎤",
+    "Chooseasong": "اختر أغنية",
+    "PeopleWhoSangEmptyDescription": " اختار أغنية، سجّل بصوتك، واطلب نشر تسجيلك للمجتمع."
   },
   "Search": {
     "whatwouldtosingtoday?": "ما الأغنية التي ترغب في غنائها اليوم؟",
@@ -427,8 +430,7 @@
     "FreestyleRecording": "التسجيل الحر",
     "Recordyourvoicewithoutbacklyrics": "سجّل صوتك بدون موسيقى مصاحبة أو كلمات على الشاشة.",
     "ofsong": "من الأغنية",
-    "recorded": "تم التسجيل",
-    "PeopleWhoSangempty": "خلّي صوتك أول مشاركة في مجتمع كركاب 🎤 اختار أغنية، سجّل بصوتك، واطلب نشر تسجيلك للمجتمع."
+    "recorded": "تم التسجيل"
   },
   "BottomTab": {
     "Home": "الرئيسية",

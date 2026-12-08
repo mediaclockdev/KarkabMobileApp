@@ -7,13 +7,14 @@ import {
     useWindowDimensions,
     View,
 } from 'react-native';
-
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import AppText from '../../share/components/AppText';
 import AppImage from './AppImage';
 import { Inter } from '../../share/constants/fonts';
-import { Logo } from '../constants/media';
+import { Images, Logo } from '../constants/media';
 import color from '../constants/color';
 import { useTranslation } from 'react-i18next';
+import LinearGradient from 'react-native-linear-gradient';
 
 interface Artist {
     id: string;
@@ -38,8 +39,11 @@ const PeopleWhoSang = ({
     artists = [],
     onPlay,
 }: PeopleWhoSangProps) => {
+
+    const BRAND_GRADIENT = ['#FF741D', '#C2361B', '#8A1FA8'];
     const { width } = useWindowDimensions();
     const { t } = useTranslation();
+    const navigation = useNavigation<any>();
     const renderArtist = ({ item }: { item: Artist }) => {
         const isLive = item?.public_request_status === 'approved';
 
@@ -149,30 +153,65 @@ const PeopleWhoSang = ({
                     String(item?.id || index)
                 }
                 contentContainerStyle={styles.listContent}
+
                 ListEmptyComponent={
                     <View
                         style={[
                             styles.emptyContainer,
-                            { width: width - 32 },
+                            { width: width - 52 },
                         ]}
                     >
                         <AppImage
                             source={Logo.ymusic}
-                            width={25}
-                            height={25}
+                            width={40}
+                            height={40}
                         />
 
                         <AppText
                             color={color.darkthemetext}
-                            fontSize={14}
-                            fontFamily={Inter.medium}
-                            marginTop={10}
+                            fontSize={15}
+                            fontFamily={Inter.semibold}
+                            marginTop={12}
+                            style={{ textAlign: 'center' }}
                         >
                             {t('Home.PeopleWhoSangempty')}
-
                         </AppText>
+
+                        <AppText
+                            color="#A9A9A9"
+                            fontSize={12}
+                            fontFamily={Inter.regular}
+                            marginTop={8}
+                            style={{ textAlign: 'center' }}
+                        >
+                            {t('Home.PeopleWhoSangEmptyDescription')}
+                        </AppText>
+
+                        <TouchableOpacity
+                            activeOpacity={0.85}
+                            onPress={() => {
+                                navigation.navigate('Library');
+                            }}
+                            style={{ marginTop: 16, height: 32, width: 106 }}
+                        >
+                            <LinearGradient
+                                colors={BRAND_GRADIENT}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 0 }}
+                                style={styles.singBtn}
+                            >
+                                <AppText
+                                    color="#FFFFFF"
+                                    fontSize={13}
+                                    fontFamily={Inter.semibold}
+                                >
+                                    {t('Home.Chooseasong')}
+                                </AppText>
+                            </LinearGradient>
+                        </TouchableOpacity>
                     </View>
                 }
+
             />
         </View>
     );
@@ -274,4 +313,28 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 20,
     },
+    singBtn: {
+
+        flexDirection: 'row',
+
+        alignItems: 'center',
+
+        justifyContent: 'center',
+
+        gap: 6,
+
+        height: 32,
+
+        width: 126,
+
+        // paddingHorizontal: 14,
+
+        borderRadius: 16,
+
+
+
+    },
+
+
+
 });

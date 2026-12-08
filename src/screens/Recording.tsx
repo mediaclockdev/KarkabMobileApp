@@ -3050,7 +3050,13 @@ import TrackPlayer from '@rntp/player';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import { useIsHeadphonesConnected, DeviceInfo } from 'react-native-device-info';
 import { Inter } from '../share/constants/fonts';
-import { v4 as uuidv4 } from 'uuid';
+
+const generateUploadUuid = () =>
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+    const rand = Math.floor(Math.random() * 16);
+    const val = char === 'x' ? rand : (rand & 0x3) | 0x8;
+    return val.toString(16);
+  });
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // ─── Word & Lyric Line Types ──────────────────────────────────────────────────
@@ -3131,7 +3137,8 @@ const WaveBar = React.memo(({
         backgroundColor: color,
         marginHorizontal: 1.8,
         transform: [{ scaleY: scale }],
-      }}
+      }
+      }
     />
   );
 });
@@ -3148,12 +3155,15 @@ const DualWaveform = ({
   const activeCount = Math.max(1, Math.floor(count * Math.min(1, Math.max(0, progress))));
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: 36, justifyContent: 'center' }}>
-      {Array.from({ length: count }).map((_, i) => {
-        const isPast = i <= activeCount;
-        const barColor = isPast ? '#FC6027' : 'rgba(255, 255, 255, 0.22)';
-        return <WaveBar key={i} index={i} playing={playing} color={barColor} />;
-      })}
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 36, justifyContent: 'center' }
+    }>
+      {
+        Array.from({ length: count }).map((_, i) => {
+          const isPast = i <= activeCount;
+          const barColor = isPast ? '#FC6027' : 'rgba(255, 255, 255, 0.22)';
+          return <WaveBar key={i} index={i} playing={playing} color={barColor} />;
+        })
+      }
     </View>
   );
 };
@@ -3182,9 +3192,10 @@ const SmoothCountdown = React.memo(({ count }: { count: number | string }) => {
         opacity,
         alignItems: 'center',
         justifyContent: 'center',
-      }}
+      }
+      }
     >
-      <Text style={S.countdownNumber}>{count}</Text>
+      <Text style={S.countdownNumber} > {count} </Text>
     </Animated.View>
   );
 });
@@ -3248,6 +3259,8 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
   const dispatch = useAppDispatch();
   const route = useRoute<any>();
   const data = propData ?? route?.params?.data;
+  const nativeBackingMs = useRef(0);
+  const speakerGain = 0.08;
 
   // Headphone state
   const { result: headphonesConnected } = useIsHeadphonesConnected();
@@ -3452,6 +3465,43 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
     setPreviewPosition(0);
     setPreviewDuration(0);
   }, []);
+
+  type EqPreset = 'studio' | 'warm' | 'bright' | 'concert' | 'flat';
+
+  const EQ_PRESETS: {
+    id: EqPreset;
+    label: string;
+    vocalGain: number;
+    musicGain: number;
+  }[] = [
+      { id: 'studio', label: 'Studio', vocalGain: 1.0, musicGain: 0.72 },
+      { id: 'warm', label: 'Warm', vocalGain: 0.95, musicGain: 0.78 },
+      { id: 'bright', label: 'Bright', vocalGain: 1.0, musicGain: 0.65 },
+      { id: 'concert', label: 'Concert', vocalGain: 0.92, musicGain: 0.85 },
+      { id: 'flat', label: 'Original', vocalGain: 1.0, musicGain: 1.0 },
+    ];
+
+  const [eqPreset, setEqPreset] = useState<EqPreset>('flat');
+  const [vocalVolume, setVocalVolume] = useState(1.0);
+  const [musicVolume, setMusicVolume] = useState(1.0);
+
+  const getTargetVolumes = () => {
+    const preset = EQ_PRESETS.find(p => p.id === eqPreset) ?? EQ_PRESETS[0];
+    return {
+      vocal: Math.min(1, Math.max(0, vocalVolume * preset.vocalGain)),
+      backing: Math.min(1, Math.max(0, musicVolume * preset.musicGain)),
+    };
+  };
+
+  useEffect(() => {
+    const session = reviewRef.current;
+    if (!session || session.closed || !session.prepared) return;
+    const targets = getTargetVolumes();
+    void session.vocal.setVolume(targets.vocal).catch(() => { });
+    if (session.backing) {
+      void session.backing.setVolume(targets.backing).catch(() => { });
+    }
+  }, [vocalVolume, musicVolume, eqPreset]);
 
 
 
@@ -3930,7 +3980,8 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       await Sound.startPlayer(instrumentalUrl); // buffering happens here, during countdown
       await Sound.pausePlayer();
       await Sound.seekToPlayer(0);
-      await Sound.setVolume(1);
+      // await Sound.setVolume(1);
+      await Sound.setVolume(isHeadphoneConnected ? 1 : speakerGain);
       preloadedRef.current = true;
     } catch (e) {
       console.log('preload error:', e);
@@ -3942,9 +3993,11 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
   // ── Start Recording ────────────────────────────────────────────────────────
   const startRecording = async () => {
+    dispatch(setHideMiniPlayer(true));
     try {
       await requestMicPermission();
       //   startPlayingMusic()
+
       try { await Sound.stopRecorder(); Sound.removeRecordBackListener(); } catch (_) { }
       // try { await Sound.stopPlayer(); } catch (_) { }
       try { await TrackPlayer.stop(); await TrackPlayer.seekTo(0); } catch (_) { }
@@ -4017,18 +4070,29 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
           setInstrumentalLoading(false);
         }
       }
-      const audioSet: AudioSet | undefined = noiseCancelEnabled
+      const audioSet: AudioSet = noiseCancelEnabled
         ? {
           AudioSourceAndroid: AudioSourceAndroidType.VOICE_COMMUNICATION,
           AudioEncoderAndroid: AudioEncoderAndroidType.AAC,
-          AudioSamplingRate: 44100,
+          AudioSamplingRate: 48000,
+          AudioEncodingBitRate: 192000,
           AudioChannels: 1,
           AVModeIOS: 'voiceChat',
-          AVSampleRateKeyIOS: 44100,
+          AVSampleRateKeyIOS: 48000,
           AVNumberOfChannelsKeyIOS: 1,
           AVEncoderAudioQualityKeyIOS: AVEncoderAudioQualityIOSType.high,
         }
-        : undefined;
+        : {
+          AudioSourceAndroid: AudioSourceAndroidType.MIC,
+          AudioEncoderAndroid: AudioEncoderAndroidType.AAC,
+          AudioSamplingRate: 48000,
+          AudioEncodingBitRate: 192000,
+          AudioChannels: 1,
+          AVModeIOS: 'measurement',
+          AVSampleRateKeyIOS: 48000,
+          AVNumberOfChannelsKeyIOS: 1,
+          AVEncoderAudioQualityKeyIOS: AVEncoderAudioQualityIOSType.max,
+        };
 
       await Sound.startRecorder(undefined, audioSet);
       setRecording(true);
@@ -4245,77 +4309,394 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
 
 
+  // const togglePlayPreview = async () => {
+  //   if (!path || reviewRef.current?.busy || isStoppingRef.current) return;
+  //   let session = reviewRef.current;
+  //   try {
+  //     if (!session) {
+  //       session = {
+  //         vocal: createSound(), playing: false, prepared: false,
+  //         busy: false, closed: false,
+  //       };
+  //       reviewRef.current = session;
+  //       if (instrumentalUrl) session.backing = createSound();
+  //     }
+  //     const current = session;
+  //     const players = current.backing ? [current.vocal, current.backing] : [current.vocal];
+  //     current.busy = true;
+  //     setPreviewBusy(true);
+
+  //     // Wait for both native commands even if one fails, before disposing either.
+  //     const onBoth = async (action: (player: typeof current.vocal) => Promise<unknown>) => {
+  //       const results = await Promise.allSettled(players.map(action));
+  //       for (const result of results) {
+  //         if (result.status === 'rejected') throw result.reason;
+  //       }
+  //     };
+
+  //     if (current.playing) {
+  //       await onBoth(player => player.pausePlayer());
+  //       current.playing = false;
+  //       if (!current.closed) setPreviewPlaying(false);
+  //       return;
+  //     }
+
+  //     if (!current.prepared) {
+  //       await onBoth(async player => {
+  //         const isVocal = player === current.vocal;
+  //         // if (!isVocal && !current.closed) {
+  //         //   await player.setVolume(isHeadphoneConnected ? 0.25 : speakerGain);
+  //         // }
+  //         await player.startPlayer(isVocal ? path : instrumentalUrl!);
+  //         if (current.closed) return;
+  //         await player.pausePlayer();
+  //         if (current.closed) return;
+  //         await player.seekToPlayer(isVocal ? 0 : instrumentalOffsetMsRef.current);
+  //       });
+  //       if (current.closed) return;
+
+  //       current.vocal.addPlayBackListener(event => {
+  //         if (current.closed) return;
+  //         setPreviewPosition(event.currentPosition);
+  //         if (event.duration > 0) setPreviewDuration(event.duration);
+  //       });
+  //       current.vocal.addPlaybackEndListener(() => {
+  //         if (reviewRef.current === current) releaseReview();
+  //       });
+  //       current.prepared = true;
+  //     }
+
+  //     await onBoth(player => player.resumePlayer());
+  //     if (current.closed) return;
+  //     current.playing = true;
+  //     setPreviewPlaying(true);
+  //   } catch (error) {
+  //     if (session && session.closed) return;
+  //     console.log('Recording review playback failed:', error);
+  //     releaseReview();
+  //     dispatch(showToast({
+  //       visible: true, type: 'error',
+  //       message: t('Recording.PreviewFailed', {
+  //         defaultValue: 'Could not play the recording preview.',
+  //       }),
+  //     }));
+  //   } finally {
+  //     if (session?.busy) {
+  //       session.busy = false;
+  //       if (session.closed) {
+  //         void closeReviewPlayer(session.vocal);
+  //         void closeReviewPlayer(session.backing);
+  //       } else {
+  //         setPreviewBusy(false);
+  //       }
+  //     }
+  //   }
+  // };
+
+
+
+  // const togglePlayPreview = async () => {
+  //   if (!path || reviewRef.current?.busy || isStoppingRef.current) return;
+
+  //   let session = reviewRef.current;
+
+  //   try {
+  //     if (!session) {
+  //       session = {
+  //         vocal: createSound(),
+  //         backing: instrumentalUrl ? createSound() : undefined,
+  //         playing: false,
+  //         prepared: false,
+  //         busy: false,
+  //         closed: false,
+  //       };
+
+  //       reviewRef.current = session;
+  //     }
+
+  //     const current = session;
+  //     const players = current.backing
+  //       ? [current.vocal, current.backing]
+  //       : [current.vocal];
+
+  //     current.busy = true;
+  //     setPreviewBusy(true);
+
+  //     // Execute all native commands and wait for every player.
+  //     const runBoth = async (
+  //       action: (player: typeof current.vocal) => Promise<unknown>,
+  //     ) => {
+  //       const results = await Promise.allSettled(
+  //         players.map(player => action(player)),
+  //       );
+
+  //       const failed = results.find(
+  //         result => result.status === 'rejected',
+  //       );
+
+  //       if (failed?.status === 'rejected') {
+  //         throw failed.reason;
+  //       }
+
+  //       if (current.closed) return false;
+  //       return true;
+  //     };
+
+  //     // Pause both players together.
+  //     if (current.playing) {
+  //       await runBoth(player => player.pausePlayer());
+
+  //       if (current.closed) return;
+
+  //       current.playing = false;
+  //       setPreviewPlaying(false);
+  //       return;
+  //     }
+
+  //     // Prepare players only once.
+  //     if (!current.prepared) {
+  //       // Start both tracks concurrently.
+  //       const started = await runBoth(player => {
+  //         const isVocal = player === current.vocal;
+
+  //         return player.startPlayer(
+  //           isVocal ? path : instrumentalUrl!,
+  //         );
+  //       });
+
+  //       if (!started || current.closed) return;
+
+  //       // Pause both only after both have started.
+  //       const paused = await runBoth(player => player.pausePlayer());
+
+  //       if (!paused || current.closed) return;
+
+  //       // Synchronize their starting positions.
+  //       const seeked = await runBoth(player => {
+  //         const isVocal = player === current.vocal;
+
+  //         return player.seekToPlayer(
+  //           isVocal ? 0 : instrumentalOffsetMsRef.current,
+  //         );
+  //       });
+
+  //       if (!seeked || current.closed) return;
+
+  //       // Attach listeners only once.
+  //       current.vocal.addPlayBackListener(event => {
+  //         if (current.closed) return;
+
+  //         setPreviewPosition(event.currentPosition);
+
+  //         if (event.duration > 0) {
+  //           setPreviewDuration(event.duration);
+  //         }
+  //       });
+
+  //       current.vocal.addPlaybackEndListener(async () => {
+  //         if (reviewRef.current !== current || current.closed) return;
+
+  //         current.playing = false;
+  //         setPreviewPlaying(false);
+
+  //         await releaseReview();
+  //       });
+
+  //       current.prepared = true;
+  //     }
+
+  //     // Resume both players concurrently.
+  //     const resumed = await runBoth(player => player.resumePlayer());
+
+  //     if (!resumed || current.closed) return;
+
+  //     current.playing = true;
+  //     setPreviewPlaying(true);
+
+  //   } catch (error) {
+  //     if (session?.closed) return;
+
+  //     console.log('Recording review playback failed:', error);
+
+  //     releaseReview();
+
+  //     dispatch(
+  //       showToast({
+  //         visible: true,
+  //         type: 'error',
+  //         message: t('Recording.PreviewFailed', {
+  //           defaultValue: 'Could not play the recording preview.',
+  //         }),
+  //       }),
+  //     );
+  //   } finally {
+  //     if (session?.busy) {
+  //       session.busy = false;
+
+  //       if (session.closed) {
+  //         void closeReviewPlayer(session.vocal);
+  //         void closeReviewPlayer(session.backing);
+  //       } else {
+  //         setPreviewBusy(false);
+  //       }
+  //     }
+  //   }
+  // };
+
+
   const togglePlayPreview = async () => {
     if (!path || reviewRef.current?.busy || isStoppingRef.current) return;
+
     let session = reviewRef.current;
+
     try {
       if (!session) {
         session = {
-          vocal: createSound(), playing: false, prepared: false,
-          busy: false, closed: false,
+          vocal: createSound(),
+          backing: instrumentalUrl ? createSound() : undefined,
+          playing: false,
+          prepared: false,
+          busy: false,
+          closed: false,
         };
+
         reviewRef.current = session;
-        if (instrumentalUrl) session.backing = createSound();
       }
+
       const current = session;
-      const players = current.backing ? [current.vocal, current.backing] : [current.vocal];
+      const players = current.backing
+        ? [current.vocal, current.backing]
+        : [current.vocal];
+
       current.busy = true;
       setPreviewBusy(true);
 
-      // Wait for both native commands even if one fails, before disposing either.
-      const onBoth = async (action: (player: typeof current.vocal) => Promise<unknown>) => {
-        const results = await Promise.allSettled(players.map(action));
-        for (const result of results) {
-          if (result.status === 'rejected') throw result.reason;
+      // Execute all native commands and wait for every player.
+      const runBoth = async (
+        action: (player: typeof current.vocal) => Promise<unknown>,
+      ) => {
+        const results = await Promise.allSettled(
+          players.map(player => action(player)),
+        );
+
+        const failed = results.find(
+          result => result.status === 'rejected',
+        );
+
+        if (failed?.status === 'rejected') {
+          throw failed.reason;
         }
+
+        if (current.closed) return false;
+        return true;
       };
 
+      const setMixVolumeSafe = async (vocalVol: number, backingVol: number) => {
+        const tasks: Promise<unknown>[] = [current.vocal.setVolume(vocalVol)];
+        if (current.backing) {
+          tasks.push(current.backing.setVolume(backingVol));
+        }
+        await Promise.allSettled(tasks);
+      };
+
+      const targets = getTargetVolumes();
+
+      // Pause both players together.
       if (current.playing) {
-        await onBoth(player => player.pausePlayer());
+        await runBoth(player => player.pausePlayer());
+        if (current.closed) return;
+
         current.playing = false;
-        if (!current.closed) setPreviewPlaying(false);
+        setPreviewPlaying(false);
         return;
       }
 
+      // Prepare players only once (muted to avoid audible blip before seek).
       if (!current.prepared) {
-        await onBoth(async player => {
-          const isVocal = player === current.vocal;
-          await player.startPlayer(isVocal ? path : instrumentalUrl!);
-          if (current.closed) return;
-          await player.pausePlayer();
-          if (current.closed) return;
-          await player.seekToPlayer(isVocal ? 0 : instrumentalOffsetMsRef.current);
-        });
-        if (current.closed) return;
+        await setMixVolumeSafe(0, 0);
 
+        // Start both tracks concurrently.
+        const started = await runBoth(player => {
+          const isVocal = player === current.vocal;
+
+          return player.startPlayer(
+            isVocal ? path : instrumentalUrl!,
+          );
+        });
+
+        if (!started || current.closed) return;
+
+        await setMixVolumeSafe(0, 0);
+
+        // Pause both only after both have started.
+        const paused = await runBoth(player => player.pausePlayer());
+
+        if (!paused || current.closed) return;
+
+        // Synchronize their starting positions.
+        const seeked = await runBoth(player => {
+          const isVocal = player === current.vocal;
+
+          return player.seekToPlayer(
+            isVocal ? 0 : instrumentalOffsetMsRef.current,
+          );
+        });
+
+        if (!seeked || current.closed) return;
+
+        // Attach listeners only once.
         current.vocal.addPlayBackListener(event => {
           if (current.closed) return;
+
           setPreviewPosition(event.currentPosition);
-          if (event.duration > 0) setPreviewDuration(event.duration);
+
+          if (event.duration > 0) {
+            setPreviewDuration(event.duration);
+          }
         });
-        current.vocal.addPlaybackEndListener(() => {
-          if (reviewRef.current === current) releaseReview();
+
+        current.vocal.addPlaybackEndListener(async () => {
+          if (reviewRef.current !== current || current.closed) return;
+
+          current.playing = false;
+          setPreviewPlaying(false);
+
+          await releaseReview();
         });
+
         current.prepared = true;
       }
 
-      await onBoth(player => player.resumePlayer());
+      // Set target mix levels cleanly once before resuming.
+      await setMixVolumeSafe(targets.vocal, targets.backing);
       if (current.closed) return;
+
+      const resumed = await runBoth(player => player.resumePlayer());
+
+      if (!resumed || current.closed) return;
+
       current.playing = true;
       setPreviewPlaying(true);
     } catch (error) {
-      if (session && session.closed) return;
+      if (session?.closed) return;
+
       console.log('Recording review playback failed:', error);
+
       releaseReview();
-      dispatch(showToast({
-        visible: true, type: 'error',
-        message: t('Recording.PreviewFailed', {
-          defaultValue: 'Could not play the recording preview.',
+
+      dispatch(
+        showToast({
+          visible: true,
+          type: 'error',
+          message: t('Recording.PreviewFailed', {
+            defaultValue: 'Could not play the recording preview.',
+          }),
         }),
-      }));
+      );
     } finally {
       if (session?.busy) {
         session.busy = false;
+
         if (session.closed) {
           void closeReviewPlayer(session.vocal);
           void closeReviewPlayer(session.backing);
@@ -4325,7 +4706,6 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       }
     }
   };
-
 
 
   // ── Image Source Handlers ──────────────────────────────────────────────────
@@ -4823,7 +5203,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       setIsSlowUpload(false);
 
       // The same take keeps this ID through automatic and manual retries.
-      const uploadId = (takeUploadIdRef.current ??= uuidv4());
+      const uploadId = (takeUploadIdRef.current ??= generateUploadUuid());
 
       const sourceSongId = data?.id ?? data?.song_id;
       const songId =
@@ -4855,6 +5235,9 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
           'noise_cancellation',
           noiseCancelEnabled ? 'true' : 'false',
         );
+        formData.append('eq_preset', eqPreset);
+        formData.append('vocal_volume', String(vocalVolume));
+        formData.append('music_volume', String(musicVolume));
         formData.append('duration', recordTime ? recordTime.slice(0, 5) : '00:00');
 
         formData.append('recordingFile', {
@@ -5432,56 +5815,63 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
   // Top Song Card (matches image)
   const renderSongCard = () => (
-    <View style={S.songCard}>
+    <View style={S.songCard} >
       <View style={S.coverWrapper}>
-        {coverImage ? (
-          <Image source={{ uri: coverImage }} style={S.coverImage} />
-        ) : (
-          <LinearGradient colors={['#29251D', '#3A2F1E']} style={S.coverPlaceholder}>
-            <Text style={{ fontSize: 22, color: '#F5BD55' }}>♫</Text>
-          </LinearGradient>
-        )}
+        {
+          coverImage ? (
+            <Image source={{ uri: coverImage }} style={S.coverImage} />
+          ) : (
+            <LinearGradient colors={['#29251D', '#3A2F1E']} style={S.coverPlaceholder} >
+              <Text style={{ fontSize: 22, color: '#F5BD55' }}>♫</Text>
+            </LinearGradient>
+          )}
       </View>
 
-      <View style={S.songInfo}>
-        <Text style={S.songTitle} numberOfLines={1}>
+      < View style={S.songInfo} >
+        <Text style={S.songTitle} numberOfLines={1} >
           {songTitle}
         </Text>
-        <Text style={S.songArtist} numberOfLines={1}>
+        < Text style={S.songArtist} numberOfLines={1} >
           {artistName}
         </Text>
 
-        <View style={S.badgeRow}>
-          {instrumentalUrl ? (
-            <View style={[S.badge, S.instrumentalBadge]}>
-              <Text style={S.instrumentalBadgeIcon}>♫</Text>
-              <Text style={S.instrumentalBadgeText}>{t('Recording.Instrumental')}</Text>
-            </View>
-          ) : (
-            <View style={[S.badge, S.acapellaBadge]}>
-              <Text style={S.acapellaBadgeIcon}>🎙️</Text>
-              <Text style={S.acapellaBadgeText}>{t('Recording.Acapella')}</Text>
-            </View>
-          )}
+        < View style={S.badgeRow} >
+          {
+            instrumentalUrl ? (
+              <View style={[S.badge, S.instrumentalBadge]} >
+                <Text style={S.instrumentalBadgeIcon
+                } >♫</Text>
+                < Text style={S.instrumentalBadgeText} > {t('Recording.Instrumental')} </Text>
+              </View>
+            ) : (
+              <View style={[S.badge, S.acapellaBadge]} >
+                <Text style={S.acapellaBadgeIcon}>🎙️</Text>
+                < Text style={S.acapellaBadgeText} > {t('Recording.Acapella')} </Text>
+              </View>
+            )}
 
           <View style={[S.badge, S.recordingBadge]}>
             <View style={S.redRecordingDot} />
-            <Text style={S.recordingBadgeText}>{t('Recording.Recording')}</Text>
+            < Text style={S.recordingBadgeText} > {t('Recording.Recording')} </Text>
           </View>
 
-          {isHeadphoneConnected && (
-            <View style={[S.badge, S.headphoneBadge]}>
-              <Text style={{ fontSize: 9 }}>🎧</Text>
-              <Text style={S.headphoneBadgeText}>{t('Recording.Headphones')}</Text>
-            </View>
-          )}
+          {
+            isHeadphoneConnected && (
+              <View style={[S.badge, S.headphoneBadge]}>
+                <Text style={{ fontSize: 9 }}>🎧</Text>
+                < Text style={S.headphoneBadgeText} > {t('Recording.Headphones')} </Text>
+              </View>
+            )
+          }
 
-          {noiseCancelEnabled && (
-            <View style={[S.badge, S.headphoneBadge]}>
-              <Text style={{ fontSize: 9 }}>🔇</Text>
-              <Text style={S.headphoneBadgeText}>{t('Recording.NoiseCancel')}</Text>
-            </View>
-          )}
+          {
+            noiseCancelEnabled && (
+              <View style={[S.badge, S.headphoneBadge]}>
+                <Text style={{ fontSize: 9 }}>🔇</Text>
+                < Text style={S.headphoneBadgeText} > {t('Recording.NoiseCancel')} </Text>
+              </View>
+            )
+          }
         </View>
       </View>
     </View>
@@ -5495,10 +5885,11 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
     if (!isActive || !line.words || line.words.length === 0) {
       return (
         <Text
-          style={[
-            S.lyricLineTextInactive,
-            { fontSize: inactiveFontSize },
-          ]}
+          style={
+            [
+              S.lyricLineTextInactive,
+              { fontSize: inactiveFontSize },
+            ]}
           numberOfLines={2}
         >
           {line.text}
@@ -5507,43 +5898,46 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
     }
 
     return (
-      <Text style={[S.karaokeContainer, { fontSize: baseFontSize }]}>
-        {line.words.map((w, wIdx) => {
-          const isCurrent = playbackPositionMs >= w.start && playbackPositionMs < w.end;
-          const isPast = playbackPositionMs >= w.end;
+      <Text style={[S.karaokeContainer, { fontSize: baseFontSize }]} >
+        {
+          line.words.map((w, wIdx) => {
+            const isCurrent = playbackPositionMs >= w.start && playbackPositionMs < w.end;
+            const isPast = playbackPositionMs >= w.end;
 
-          // In screenshot:
-          // Active word being sung: Bright Orange (#FC6027)
-          // Finished words: Pure White (#FFFFFF)
-          // Upcoming words in active line: White / slightly dimmed
-          const wordColor = isCurrent
-            ? '#FC6027'
-            : isPast
-              ? '#FFFFFF'
-              : '#FFFFFF';
+            // In screenshot:
+            // Active word being sung: Bright Orange (#FC6027)
+            // Finished words: Pure White (#FFFFFF)
+            // Upcoming words in active line: White / slightly dimmed
+            const wordColor = isCurrent
+              ? '#FC6027'
+              : isPast
+                ? '#FFFFFF'
+                : '#FFFFFF';
 
-          return (
-            <Text
-              key={`${wIdx}-${w.start}`}
-              style={[
-                {
-                  color: wordColor,
-                  fontSize: isCurrent ? baseFontSize + 2 : baseFontSize,
-                  fontWeight: isCurrent ? '900' : isPast ? '800' : '700',
-                  letterSpacing: 0.2,
-                },
-                isCurrent && {
-                  textShadowColor: 'rgba(252, 96, 39, 0.75)',
-                  textShadowOffset: { width: 0, height: 0 },
-                  textShadowRadius: 8,
-                },
-              ]}
-            >
-              {w.word}
-              {wIdx < line.words.length - 1 ? ' ' : ''}
-            </Text>
-          );
-        })}
+            return (
+              <Text
+                key={`${wIdx}-${w.start}`
+                }
+                style={
+                  [
+                    {
+                      color: wordColor,
+                      fontSize: isCurrent ? baseFontSize + 2 : baseFontSize,
+                      fontWeight: isCurrent ? '900' : isPast ? '800' : '700',
+                      letterSpacing: 0.2,
+                    },
+                    isCurrent && {
+                      textShadowColor: 'rgba(252, 96, 39, 0.75)',
+                      textShadowOffset: { width: 0, height: 0 },
+                      textShadowRadius: 8,
+                    },
+                  ]}
+              >
+                {w.word}
+                {wIdx < line.words.length - 1 ? ' ' : ''}
+              </Text>
+            );
+          })}
       </Text>
     );
   };
@@ -5553,17 +5947,21 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
   const renderLyricsSection = () => {
     if (!lyricsLines.length) {
       return (
-        <View style={S.emptyLyricsContainer}>
+        <View style={S.emptyLyricsContainer} >
           <Text style={S.emptyLyricsIcon}>♪</Text>
-          <Text style={S.emptyLyricsTitle}>
-            {instrumentalUrl
-              ? t('Recording.InstrumentalOnly')
-              : t('Recording.AcapellaVocalRecording')}
+          < Text style={S.emptyLyricsTitle} >
+            {
+              instrumentalUrl
+                ? t('Recording.InstrumentalOnly')
+                : t('Recording.AcapellaVocalRecording')
+            }
           </Text>
-          <Text style={S.emptyLyricsSubtitle}>
-            {instrumentalUrl
-              ? t('Recording.EnjoyBackingMusic')
-              : t('Recording.SingYourMelody')}
+          < Text style={S.emptyLyricsSubtitle} >
+            {
+              instrumentalUrl
+                ? t('Recording.EnjoyBackingMusic')
+                : t('Recording.SingYourMelody')
+            }
           </Text>
         </View>
       );
@@ -5604,67 +6002,73 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
                 if (recording && !isPausedRef.current) {
                   recordStartTimeRef.current = Date.now() - targetMs;
                 }
-              }}
-              style={[
-                S.fullLyricItem,
-                isActive && S.fullLyricItemActive,
-              ]}
+              }
+              }
+              style={
+                [
+                  S.fullLyricItem,
+                  isActive && S.fullLyricItemActive,
+                ]}
             >
               {isActive && item.words?.length > 0 ? (
                 <Text
-                  style={[
-                    S.karaokeContainer,
-                    { fontSize: (24 + lyricFontSize) },
-                  ]}
+                  style={
+                    [
+                      S.karaokeContainer,
+                      { fontSize: (24 + lyricFontSize) },
+                    ]}
                 >
-                  {item.words.map((word, wordIndex) => {
-                    const isCurrent =
-                      playbackPositionMs >= word.start &&
-                      playbackPositionMs < word.end;
+                  {
+                    item.words.map((word, wordIndex) => {
+                      const isCurrent =
+                        playbackPositionMs >= word.start &&
+                        playbackPositionMs < word.end;
 
-                    const isPast = playbackPositionMs >= word.end;
+                      const isPast = playbackPositionMs >= word.end;
 
-                    return (
-                      <Text
-                        key={`${word.start}-${wordIndex}`}
-                        style={{
-                          color: isCurrent
-                            ? '#FC6027'
-                            : isPast
-                              ? '#FFFFFF'
-                              : 'rgba(255,255,255,0.35)',
-                          fontSize:
-                            (isCurrent ? 26 : 24) + lyricFontSize,
-                          fontWeight: isCurrent
-                            ? '900'
-                            : isPast
-                              ? '800'
-                              : '600',
-                          textShadowColor: isCurrent
-                            ? 'rgba(252,96,39,0.75)'
-                            : 'transparent',
-                          textShadowRadius: isCurrent ? 8 : 0,
-                        }}
-                      >
-                        {word.word}
-                        {wordIndex < item.words.length - 1 ? ' ' : ''}
-                      </Text>
-                    );
-                  })}
+                      return (
+                        <Text
+                          key={`${word.start}-${wordIndex}`
+                          }
+                          style={{
+                            color: isCurrent
+                              ? '#FC6027'
+                              : isPast
+                                ? '#FFFFFF'
+                                : 'rgba(255,255,255,0.35)',
+                            fontSize:
+                              (isCurrent ? 26 : 24) + lyricFontSize,
+                            fontWeight: isCurrent
+                              ? '900'
+                              : isPast
+                                ? '800'
+                                : '600',
+                            textShadowColor: isCurrent
+                              ? 'rgba(252,96,39,0.75)'
+                              : 'transparent',
+                            textShadowRadius: isCurrent ? 8 : 0,
+                          }}
+                        >
+                          {word.word}
+                          {wordIndex < item.words.length - 1 ? ' ' : ''}
+                        </Text>
+                      );
+                    })}
                 </Text>
               ) : (
                 <Text
-                  style={[
-                    S.lyricLineTextInactive,
-                    {
-                      fontSize:
-                        20 + lyricFontSize,
-                      color:
-                        index < activeLyricIndex
-                          ? 'rgba(255,255,255,0.45)'
-                          : 'rgba(255,255,255,0.30)',
-                    },
-                  ]}
+                  style={
+                    [
+                      S.lyricLineTextInactive,
+                      {
+                        fontSize:
+                          20 + lyricFontSize,
+                        color:
+                          index < activeLyricIndex
+                            ? 'rgba(255,255,255,0.45)'
+                            : 'rgba(255,255,255,0.30)',
+                      },
+                    ]}
                 >
                   {item.text}
                 </Text>
@@ -5683,28 +6087,30 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
     const progressRatio = totalMs > 0 ? Math.min(1, Math.max(0, playbackPositionMs / totalMs)) : 0;
 
     return (
-      <View style={S.bottomControlsContainer}>
+      <View style={S.bottomControlsContainer} >
         {/* Time display + Voice Isolation toggle */}
-        <View style={[S.timerRow, { justifyContent: 'space-between' }]}>
+        < View style={[S.timerRow, { justifyContent: 'space-between' }]} >
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={S.currentTimeText}>{formatAudioTime(playbackPositionMs)}</Text>
-            <Text style={S.totalTimeText}> / {totalMs > 0 ? formatAudioTime(totalMs) : '--:--'}</Text>
+            <Text style={S.currentTimeText}> {formatAudioTime(playbackPositionMs)} </Text>
+            < Text style={S.totalTimeText} > / {totalMs > 0 ? formatAudioTime(totalMs) : '--:--'}</Text >
           </View>
 
-          <TouchableOpacity
+          < TouchableOpacity
             onPress={() => setNoiseCancelEnabled(v => !v)}
             disabled={recording || countdown !== null}
             activeOpacity={0.8}
-            style={[
-              S.autoScrollPill,
-              noiseCancelEnabled && { backgroundColor: 'rgba(252, 96, 39, 0.16)' },
-              (recording || countdown !== null) && { opacity: 0.5 },
-            ]}
+            style={
+              [
+                S.autoScrollPill,
+                noiseCancelEnabled && { backgroundColor: 'rgba(252, 96, 39, 0.16)' },
+                (recording || countdown !== null) && { opacity: 0.5 },
+              ]}
           >
             <Text style={[S.autoScrollText, noiseCancelEnabled && { color: '#FC6027' }]}>
-              {noiseCancelEnabled
-                ? `🔇 ${t('Recording.VoiceIsolationOn')}`
-                : `🎙️ ${t('Recording.VoiceIsolationOff')}`}
+              {
+                noiseCancelEnabled
+                  ? `🔇 ${t('Recording.VoiceIsolationOn')}`
+                  : `🎙️ ${t('Recording.VoiceIsolationOff')}`}
             </Text>
           </TouchableOpacity>
         </View>
@@ -5714,7 +6120,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
           <View style={S.scrubberTrackBg}>
             <View style={[S.scrubberTrackFill, { width: `${progressRatio * 100}%` }]} />
           </View>
-          <View style={[S.scrubberThumb, { left: `${Math.max(0, Math.min(96, progressRatio * 100))}%` }]} />
+          < View style={[S.scrubberThumb, { left: `${Math.max(0, Math.min(96, progressRatio * 100))}%` }]} />
         </View>
 
         {/* Dynamic Waveform */}
@@ -5725,7 +6131,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         {/* Action Buttons: [ Pause ]  [ Finish ] */}
         <View style={S.buttonsRow}>
           {countdown !== null ? (
-            <View style={S.countdownWrap}>
+            <View style={S.countdownWrap} >
               <SmoothCountdown count={countdown} />
             </View>
           ) : recording ? (
@@ -5752,43 +6158,46 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
                 onPress={togglePauseRecording}
                 activeOpacity={0.8}
                 disabled={isPauseLoading}
-                style={[
-                  S.pauseButton,
-                  isPauseLoading && { opacity: 0.7 },
-                ]}
+                style={
+                  [
+                    S.pauseButton,
+                    isPauseLoading && { opacity: 0.7 },
+                  ]}
               >
                 <View style={S.pauseIconBars}>
-                  {isPauseLoading ? (
-                    <ActivityIndicator
-                      size="small"
-                      color="#FFFFFF"
-                    />
-                  ) : isPaused ? (
-                    <Text
-                      style={{
-                        color: '#FFFFFF',
-                        fontSize: 18,
-                        fontWeight: '700',
-                      }}
-                    >
-                      ▶
-                    </Text>
-                  ) : (
-                    <>
-                      <View style={S.pauseBar} />
-                      <View style={S.pauseBar} />
-                    </>
-                  )}
+                  {
+                    isPauseLoading ? (
+                      <ActivityIndicator
+                        size="small"
+                        color="#FFFFFF"
+                      />
+                    ) : isPaused ? (
+                      <Text
+                        style={{
+                          color: '#FFFFFF',
+                          fontSize: 18,
+                          fontWeight: '700',
+                        }}
+                      >
+                        ▶
+                      </Text>
+                    ) : (
+                      <>
+                        <View style={S.pauseBar} />
+                        <View style={S.pauseBar} />
+                      </>
+                    )}
                 </View>
 
-                <Text style={S.pauseButtonText}>
-                  {isPauseLoading
-                    ? isPaused
-                      ? t('Recording.Resume') + '...'
-                      : t('Recording.Pause') + '...'
-                    : isPaused
-                      ? t('Recording.Resume')
-                      : t('Recording.Pause')}
+                < Text style={S.pauseButtonText} >
+                  {
+                    isPauseLoading
+                      ? isPaused
+                        ? t('Recording.Resume') + '...'
+                        : t('Recording.Pause') + '...'
+                      : isPaused
+                        ? t('Recording.Resume')
+                        : t('Recording.Pause')}
                 </Text>
               </TouchableOpacity>
               {/* Finish Button */}
@@ -5804,7 +6213,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
                   style={S.finishButtonGradient}
                 >
                   <View style={S.stopSquareIcon} />
-                  <Text style={S.finishButtonText}>{t('Recording.Finish')}</Text>
+                  < Text style={S.finishButtonText} > {t('Recording.Finish')} </Text>
                 </LinearGradient>
               </TouchableOpacity>
             </>
@@ -5822,20 +6231,22 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
                 end={{ x: 1, y: 0 }}
                 style={S.finishButtonGradient}
               >
-                {instrumentalLoading ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <>
-                    <AppImage source={Images.mic} height={25} width={20}
-                      tintColor="#FFFFFF" resizeMode='cover' />
-                    {
-                      data ?
-                        <Text style={S.finishButtonText}>{t('karaoke.startSinging')}</Text> :
-                        <Text style={S.finishButtonText}>{t('Recording.StartFreestyleRecording')}</Text>
-                    }
+                {
+                  instrumentalLoading ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <>
+                      <AppImage source={Images.mic} height={25} width={20}
+                        tintColor="#FFFFFF" resizeMode='cover' />
+                      {
+                        data ?
+                          <Text style={S.finishButtonText
+                          } > {t('karaoke.startSinging')} </Text> :
+                          < Text style={S.finishButtonText} > {t('Recording.StartFreestyleRecording')} </Text>
+                      }
 
-                  </>
-                )}
+                    </>
+                  )}
               </LinearGradient>
             </TouchableOpacity>
           )}
@@ -5853,50 +6264,52 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
     const pct = totalMs > 0 ? Math.round((recordedDurationMs / totalMs) * 100) : recPercentage || 100;
     const reviewLength = previewDuration || recordedDurationMs;
     return (
-      <View style={S.screenRoot}>
-        <SafeAreaView style={S.safeContainer} edges={['top']}>
+      <View style={S.screenRoot} >
+        <SafeAreaView style={S.safeContainer} edges={['top']} >
           {/* Header */}
-          <View style={S.header}>
-            <TouchableOpacity onPress={handleBack} style={S.headerIconBtn}>
+          < View style={S.header} >
+            <TouchableOpacity onPress={handleBack} style={S.headerIconBtn} >
               <AppImage source={Images.leftarrow} width={8} height={16} tintColor="#FFFFFF" />
             </TouchableOpacity>
-            <Text style={S.headerTitle}>{t('Recording.Recordingreview')}</Text>
-            <TouchableOpacity
+            < Text style={S.headerTitle} > {t('Recording.Recordingreview')} </Text>
+            < TouchableOpacity
               onPress={() => {
                 dispatch(openSongAction(data));
-              }}
-              style={S.headerIconBtn}>
+              }
+              }
+              style={S.headerIconBtn} >
               <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700' }}>⋮</Text>
             </TouchableOpacity>
           </View>
 
-          <ScrollView
+          < ScrollView
             contentContainerStyle={R.scrollContent}
             showsVerticalScrollIndicator={false}
           >
             {/* Top Stop Icon */}
-            <View style={R.stopIconCircle}>
+            < View style={R.stopIconCircle} >
               <View style={R.stopIconInner} />
             </View>
 
             {/* Title & Subtitle */}
-            <Text style={R.reviewTitle}>{t('Recording.Recordingstopped')}</Text>
-            <Text style={R.reviewSubtitle}>{t('Recording.Yourecordedofthissong')}</Text>
+            <Text style={R.reviewTitle}> {t('Recording.Recordingstopped')} </Text>
+            < Text style={R.reviewSubtitle} > {t('Recording.Yourecordedofthissong')} </Text>
 
             {/* Compact Song Card */}
             <View style={R.songCardWrap}>
               <View style={S.coverWrapper}>
-                {coverImage ? (
-                  <Image source={{ uri: coverImage }} style={S.coverImage} />
-                ) : (
-                  <LinearGradient colors={['#29251D', '#3A2F1E']} style={S.coverPlaceholder}>
-                    <Text style={{ fontSize: 22, color: '#F5BD55' }}>♫</Text>
-                  </LinearGradient>
-                )}
+                {
+                  coverImage ? (
+                    <Image source={{ uri: coverImage }} style={S.coverImage} />
+                  ) : (
+                    <LinearGradient colors={['#29251D', '#3A2F1E']} style={S.coverPlaceholder} >
+                      <Text style={{ fontSize: 22, color: '#F5BD55' }}>♫</Text>
+                    </LinearGradient>
+                  )}
               </View>
-              <View style={S.songInfo}>
-                <Text style={S.songTitle} numberOfLines={1}>{songTitle}</Text>
-                <Text style={S.songArtist} numberOfLines={1}>{artistName}</Text>
+              < View style={S.songInfo} >
+                <Text style={S.songTitle} numberOfLines={1} > {songTitle} </Text>
+                < Text style={S.songArtist} numberOfLines={1} > {artistName} </Text>
               </View>
             </View>
 
@@ -5905,20 +6318,20 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
               <View style={R.statItem}>
                 <AppImage source={Logo.clock} height={20} width={20} tintColor="#FFFFFF" />
                 <View style={{ marginLeft: 8 }}>
-                  <Text style={R.statValue}>{recordTime.slice(0, 5)}</Text>
-                  <Text style={R.statLabel}>{t('Recording.recorded')}</Text>
+                  <Text style={R.statValue}> {recordTime.slice(0, 5)} </Text>
+                  < Text style={R.statLabel} > {t('Recording.recorded')} </Text>
                 </View>
               </View>
 
-              <View style={R.statDivider} />
+              < View style={R.statDivider} />
 
               <View style={R.statItem}>
                 <View style={R.pieIconPlaceholder}>
                   <Text style={{ color: '#FFFFFF', fontSize: 16 }}>◔</Text>
                 </View>
-                <View style={{ marginLeft: 8 }}>
-                  <Text style={R.statValue}>{pct}%</Text>
-                  <Text style={R.statLabel}>{t('Recording.ofsong')}</Text>
+                < View style={{ marginLeft: 8 }}>
+                  <Text style={R.statValue}> {pct} % </Text>
+                  < Text style={R.statLabel} > {t('Recording.ofsong')} </Text>
                 </View>
               </View>
             </View>
@@ -5926,10 +6339,10 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
             {/* Waveform Scrubber Card with Play Button */}
             <View style={R.waveformPlayerCard}>
               {/* <DualWaveform playing={previewPlaying} progress={0.35} count={38} /> */}
-              <DualWaveform playing={previewPlaying} progress={reviewLength > 0 ? Math.min(1, previewPosition / reviewLength) : 0} count={38} />
+              < DualWaveform playing={previewPlaying} progress={reviewLength > 0 ? Math.min(1, previewPosition / reviewLength) : 0} count={38} />
               <View style={R.waveTimeRow}>
                 {/* <Text style={R.waveTimeText}>00:00</Text> */}
-                <Text style={R.waveTimeText}> {formatAudioTime(previewPosition)} </Text>
+                < Text style={R.waveTimeText} > {formatAudioTime(previewPosition)} </Text>
                 < Text style={R.waveTimeText} > {formatAudioTime(reviewLength)} </Text>
                 {/* <Text style={R.waveTimeText}>{totalMs > 0 ? formatAudioTime(totalMs) : recordTime}</Text> */}
               </View>
@@ -5954,9 +6367,76 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
               </TouchableOpacity>
             </View>
 
+            {/* Karaoke Equalizer & Mix Controls */}
+            <View style={R.eqCard}>
+              <Text style={R.eqTitle}> Equalizer & Mix </Text>
+
+              < View style={R.eqPresetRow} >
+                {
+                  EQ_PRESETS.map(preset => {
+                    const active = eqPreset === preset.id;
+                    return (
+                      <TouchableOpacity
+                        key={preset.id}
+                        onPress={() => setEqPreset(preset.id)
+                        }
+                        activeOpacity={0.8}
+                        style={[R.eqPresetPill, active && R.eqPresetPillActive]}
+                      >
+                        <Text style={[R.eqPresetText, active && R.eqPresetTextActive]} >
+                          {preset.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+              </View>
+
+              < View style={R.mixRow} >
+                <Text style={R.mixLabel}> Vocals </Text>
+                < View style={R.mixControls} >
+                  <TouchableOpacity
+                    onPress={() => setVocalVolume(v => Math.max(0, Number((v - 0.1).toFixed(1))))}
+                    style={R.mixBtn}
+                  >
+                    <Text style={R.mixBtnText}>−</Text>
+                  </TouchableOpacity>
+                  < Text style={R.mixValue} > {Math.round(vocalVolume * 100)} % </Text>
+                  < TouchableOpacity
+                    onPress={() => setVocalVolume(v => Math.min(1, Number((v + 0.1).toFixed(1))))}
+                    style={R.mixBtn}
+                  >
+                    <Text style={R.mixBtnText}> +</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {
+                Boolean(instrumentalUrl) && (
+                  <View style={[R.mixRow, { marginTop: 10 }]}>
+                    <Text style={R.mixLabel}> Music </Text>
+                    < View style={R.mixControls} >
+                      <TouchableOpacity
+                        onPress={() => setMusicVolume(v => Math.max(0, Number((v - 0.1).toFixed(1))))}
+                        style={R.mixBtn}
+                      >
+                        <Text style={R.mixBtnText}>−</Text>
+                      </TouchableOpacity>
+                      < Text style={R.mixValue} > {Math.round(musicVolume * 100)} % </Text>
+                      < TouchableOpacity
+                        onPress={() => setMusicVolume(v => Math.min(1, Number((v + 0.1).toFixed(1))))
+                        }
+                        style={R.mixBtn}
+                      >
+                        <Text style={R.mixBtnText}> +</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
+            </View>
+
             {/* Recording Name Input */}
-            <Text style={R.inputLabel}>{t('Recording.Recordingname')}</Text>
-            <View style={R.inputBox}>
+            <Text style={R.inputLabel}> {t('Recording.Recordingname')} </Text>
+            < View style={R.inputBox} >
               <TextInput
                 value={recordingName}
                 onChangeText={setRecordingName}
@@ -5967,24 +6447,27 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
             {/* 1. Save Recording Button (Gradient) */}
             <TouchableOpacity
-              onPress={() => {
-                if (saved) {
-                  dispatch(showToast({ visible: true, message: 'Recording already saved. Try another song.', type: 'info' }));
-                  return;
-                }
+              onPress={
+                () => {
+                  if (saved) {
+                    dispatch(showToast({ visible: true, message: 'Recording already saved. Try another song.', type: 'info' }));
+                    return;
+                  }
 
-                setTitle('');
-                setAlbumName('');
-                setAlbumPicture(null);
-                setSaveModalVisible(true);
-              }}
+                  setTitle('');
+                  setAlbumName('');
+                  setAlbumPicture(null);
+                  setSaveModalVisible(true);
+                }
+              }
               activeOpacity={0.85}
               style={R.saveRecordingBtn}
             >
               <LinearGradient
-                colors={saved
-                  ? ['#27AE60', '#2ECC71']
-                  : ['#FF6315', '#D61A80', '#8500DC']
+                colors={
+                  saved
+                    ? ['#27AE60', '#2ECC71']
+                    : ['#FF6315', '#D61A80', '#8500DC']
                 }
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
@@ -6004,24 +6487,26 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
             {/* 2. Sing Again Button (Dark outline) */}
             <TouchableOpacity
-              onPress={() => {
-                if (previewPlaying) {
-                  Sound.stopPlayer().catch(() => { });
-                  setPreviewPlaying(false);
+              onPress={
+                () => {
+                  if (previewPlaying) {
+                    Sound.stopPlayer().catch(() => { });
+                    setPreviewPlaying(false);
+                  }
+                  setPath('');
+                  setRecPercentage(0);
+                  setRecordTime('00:00');
+                  setPlaybackPositionMs(0);
+                  setActiveLyricIndex(0);
+                  setSaved(false);
+                  setRecordingName(`${songTitle}`);
                 }
-                setPath('');
-                setRecPercentage(0);
-                setRecordTime('00:00');
-                setPlaybackPositionMs(0);
-                setActiveLyricIndex(0);
-                setSaved(false);
-                setRecordingName(`${songTitle}`);
-              }}
+              }
               activeOpacity={0.85}
               style={R.singAgainBtn}
             >
               <Text style={R.singAgainIcon}>↺</Text>
-              <Text style={R.singAgainText}>{t('karaoke.result.singAgain')}</Text>
+              < Text style={R.singAgainText} > {t('karaoke.result.singAgain')} </Text>
             </TouchableOpacity>
 
             {/* 3. Discard Recording (Red text) */}
@@ -6039,20 +6524,22 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
             {/* 4. Back to Library */}
             <TouchableOpacity
               //   onPress={handleBack}
-              onPress={() => {
-                releaseReview();
-                Sound.stopPlayer().catch(() => { });
-                (navigation as any).navigate('RecordingList' as never, {
+              onPress={
+                () => {
+                  releaseReview();
+                  Sound.stopPlayer().catch(() => { });
+                  (navigation as any).navigate('RecordingList' as never, {
 
-                  previousScreen: 'Profile',
-                  isRecordings: true,
-                } as never);
-              }}
+                    previousScreen: 'Profile',
+                    isRecordings: true,
+                  } as never);
+                }
+              }
               activeOpacity={0.8}
               style={R.backToLibraryBtn}
             >
               <Text style={R.backToLibraryIcon}>‹</Text>
-              <Text style={R.backToLibraryText}> {t('Recording.ViewallRecording')}</Text>
+              < Text style={R.backToLibraryText} > {t('Recording.ViewallRecording')} </Text>
             </TouchableOpacity>
           </ScrollView>
 
@@ -6067,74 +6554,76 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
   // ─────────────────────────────────────────────────────────────────────────
   if (!data) {
     return (
-      <View style={S.screenRoot}>
-        <SafeAreaView style={S.safeContainer} edges={['top']}>
+      <View style={S.screenRoot} >
+        <SafeAreaView style={S.safeContainer} edges={['top']} >
           <View style={S.header}>
-            <TouchableOpacity onPress={handleBack} style={S.headerIconBtn}>
+            <TouchableOpacity onPress={handleBack} style={S.headerIconBtn} >
               <AppImage source={Images.leftarrow} width={8} height={16} tintColor="#FFFFFF" />
             </TouchableOpacity>
-            <Text style={S.headerTitle}>{t('Recording.StudioRecording')}</Text>
-            <View style={{ width: 40 }} />
+            < Text style={S.headerTitle} > {t('Recording.StudioRecording')} </Text>
+            < View style={{ width: 40 }
+            } />
           </View>
 
-          <ScrollView
+          < ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, alignItems: 'center' }}
             showsVerticalScrollIndicator={false}
           >
             <View style={S.noDataCard}>
               <LinearGradient colors={['#FF6315', '#D61A80', '#8500DC']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 2, width: '100%' }} />
-              <View style={{ padding: 22, alignItems: 'center' }}>
+              < View style={{ padding: 22, alignItems: 'center' }}>
                 <View style={S.glowCircle}>
-                  <LinearGradient colors={['#8B00FF', '#E80360', '#FF6315']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={S.glowCircleGradient}>
+                  <LinearGradient colors={['#8B00FF', '#E80360', '#FF6315']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={S.glowCircleGradient} >
                     <View style={S.glowCircleInner}>
                       <Text style={{ fontSize: 36 }}>🎙️</Text>
                     </View>
                   </LinearGradient>
                 </View>
-                <Text style={S.noDataTitle}>{t('Recording.ReadytoSing')}</Text>
-                <Text style={S.noDataSubtitle}>
+                < Text style={S.noDataTitle} > {t('Recording.ReadytoSing')} </Text>
+                < Text style={S.noDataSubtitle} >
                   {t('Recording.Singalongwithmusicandsynchronisedlyrics')}
                 </Text>
-                <TouchableOpacity onPress={() => navigation.navigate('Library')} style={S.browseBtn} activeOpacity={0.85}>
-                  <LinearGradient colors={['#5002AE', '#E80360']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.browseBtnGradient}>
+                < TouchableOpacity onPress={() => navigation.navigate('Library')} style={S.browseBtn} activeOpacity={0.85} >
+                  <LinearGradient colors={['#5002AE', '#E80360']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={S.browseBtnGradient} >
                     <Text style={{ fontSize: 18 }}>🎵</Text>
-                    <Text style={S.browseBtnText}>{t('Recording.ChooseaSong')}</Text>
+                    < Text style={S.browseBtnText} > {t('Recording.ChooseaSong')} </Text>
                   </LinearGradient>
                 </TouchableOpacity>
               </View>
             </View>
 
-            <View style={S.featureRow}>
-              {[
-                {
-                  icon: Images.mics, title: t('Recording.FreestyleVocals'),
-                  //  desc: t('Recording.Recordcleanvocalsanytime')
-                  desc: ''
-                },
+            < View style={S.featureRow} >
+              {
+                [
+                  {
+                    icon: Images.mics, title: t('Recording.FreestyleVocals'),
+                    //  desc: t('Recording.Recordcleanvocalsanytime')
+                    desc: ''
+                  },
 
-                { icon: Images.bstar, title: t('Recording.WordSyncLyrics'), desc: t('Recording.Realtimekaraokehighlights') },
-                {
-                  icon: Logo.share, title: t('Recording.SaveShareRecord'),
-                  // desc: t('Recording.Exportandshareyoursongs')
-                  desc: ''
-                },
+                  { icon: Images.bstar, title: t('Recording.WordSyncLyrics'), desc: t('Recording.Realtimekaraokehighlights') },
+                  {
+                    icon: Logo.share, title: t('Recording.SaveShareRecord'),
+                    // desc: t('Recording.Exportandshareyoursongs')
+                    desc: ''
+                  },
 
-              ].map(f => (
-                <View key={f.title} style={S.featureCard}>
-                  <AppImage source={f.icon} height={24} width={24} tintColor={color.darkthemetext} style={{ marginBottom: 6 }} resizeMode="contain" />
-                  <Text style={S.featureTitle}>{f.title}</Text>
-                  <Text style={S.featureDesc}>{f.desc}</Text>
-                </View>
-              ))}
+                ].map(f => (
+                  <View key={f.title} style={S.featureCard} >
+                    <AppImage source={f.icon} height={24} width={24} tintColor={color.darkthemetext} style={{ marginBottom: 6 }} resizeMode="contain" />
+                    <Text style={S.featureTitle}> {f.title} </Text>
+                    < Text style={S.featureDesc} > {f.desc} </Text>
+                  </View>
+                ))}
             </View>
-            <View>
+            < View >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4, marginTop: 28 }}>
                 <View style={{ backgroundColor: '#FF741D', height: 22, width: 5, borderRadius: 2 }} />
-                <Text style={[S.featureTitle, { fontSize: 18, fontFamily: Inter.extrabold, color: '#FFFFFF' }]}>{t('Recording.FreestyleRecording')}</Text>
+                < Text style={[S.featureTitle, { fontSize: 18, fontFamily: Inter.extrabold, color: '#FFFFFF' }]} > {t('Recording.FreestyleRecording')} </Text>
               </View>
 
-              <Text style={S.featureTitle}>{t('Recording.Recordyourvoicewithoutbacklyrics')}</Text>
+              < Text style={S.featureTitle} > {t('Recording.Recordyourvoicewithoutbacklyrics')} </Text>
 
             </View>
           </ScrollView>
@@ -6150,20 +6639,20 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
   // STATE: MAIN RECORDING SCREEN (Matches Left Image Exactly)
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <View style={S.screenRoot}>
-      <SafeAreaView style={S.safeContainer} edges={['top']}>
+    <View style={S.screenRoot} >
+      <SafeAreaView style={S.safeContainer} edges={['top']} >
         {/* Header: < Singing ⋮ */}
-        <View style={S.header}>
-          <TouchableOpacity onPress={handleBack} style={S.headerIconBtn}>
+        < View style={S.header} >
+          <TouchableOpacity onPress={handleBack} style={S.headerIconBtn} >
             <AppImage source={Images.leftarrow} width={8} height={16} tintColor="#FFFFFF" />
           </TouchableOpacity>
-          <Text style={S.headerTitle}>{t('Recording.Singing')}</Text>
-          <TouchableOpacity onPress={() => {
+          < Text style={S.headerTitle} > {t('Recording.Singing')} </Text>
+          < TouchableOpacity onPress={() => {
 
             dispatch(openSongAction(data));
           }}
 
-            style={S.headerIconBtn}>
+            style={S.headerIconBtn} >
             <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700' }}>⋮</Text>
           </TouchableOpacity>
         </View>
@@ -6185,25 +6674,25 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
               activeOpacity={0.8}
             >
               <Text style={[S.autoScrollIcon, autoScroll && { color: '#FC6027' }]}>≡</Text>
-              <Text style={[S.autoScrollText, autoScroll && { color: '#FC6027' }]}>
+              < Text style={[S.autoScrollText, autoScroll && { color: '#FC6027' }]} >
                 {t('Recording.Autoscroll')} {autoScroll ? 'on' : 'off'}
               </Text>
             </TouchableOpacity>
 
-            <View style={S.fontSizeControlsRow}>
+            < View style={S.fontSizeControlsRow} >
               <TouchableOpacity
                 onPress={() => setLyricFontSize(v => Math.max(-6, v - 2))}
                 style={S.fontSizePill}
                 activeOpacity={0.8}
               >
-                <Text style={S.fontSizePillText}>A−</Text>
+                <Text style={S.fontSizePillText}> A−</Text>
               </TouchableOpacity>
-              <TouchableOpacity
+              < TouchableOpacity
                 onPress={() => setLyricFontSize(v => Math.min(8, v + 2))}
                 style={S.fontSizePill}
                 activeOpacity={0.8}
               >
-                <Text style={[S.fontSizePillText, { fontSize: 15 }]}>A+</Text>
+                <Text style={[S.fontSizePillText, { fontSize: 15 }]}> A + </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -6226,7 +6715,8 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         visible={saveModalVisible}
         animationType="slide"
         transparent
-        onRequestClose={() => setSaveModalVisible(false)}
+        onRequestClose={() => setSaveModalVisible(false)
+        }
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -6245,46 +6735,49 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
               style={{ height: 3 }}
             />
 
-            <View style={M.sheetHeader}>
+            < View style={M.sheetHeader} >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={M.headerIconWrap}>
                   <Text style={{ fontSize: 18 }}>🎵</Text>
                 </View>
-                <View>
-                  <Text style={M.headerTitle}>{t('Recording.Saverecording') || 'Save Recording'}</Text>
-                  <Text style={M.headerSubtitle}>{t('Recording.Addsongdetailsbeforesaving') || 'Add song details before saving'}</Text>
+                < View >
+                  <Text style={M.headerTitle}> {t('Recording.Saverecording') || 'Save Recording'}</Text>
+                  < Text style={M.headerSubtitle} > {t('Recording.Addsongdetailsbeforesaving') || 'Add song details before saving'}</Text>
                 </View>
               </View>
-              <TouchableOpacity onPress={() => setSaveModalVisible(false)} style={M.closeButton}>
+              < TouchableOpacity onPress={() => setSaveModalVisible(false)} style={M.closeButton} >
                 <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 16 }}>✕</Text>
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={M.sheetScrollContent}>
+            < ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={M.sheetScrollContent} >
               {/* Album Picture */}
-              <Text style={M.fieldLabel}>{t('Recording.AlbumPicture') || 'Album Picture'}</Text>
-              <TouchableOpacity onPress={handleSelectImageSource} style={M.imageTouchArea} activeOpacity={0.8}>
-                {albumPicture?.uri ? (
-                  <View style={M.imagePreviewContainer}>
-                    <Image source={{ uri: albumPicture.uri }} style={M.imagePreview} />
-                    <View style={M.changePhotoOverlay}>
-                      <Text style={{ color: '#FC6027', fontSize: 10, fontWeight: '700' }}>{t('Recording.ChangePhoto') || 'Change Photo'} ✎</Text>
+              < Text style={M.fieldLabel} > {t('Recording.AlbumPicture') || 'Album Picture'}</Text>
+              < TouchableOpacity onPress={handleSelectImageSource} style={M.imageTouchArea} activeOpacity={0.8} >
+                {
+                  albumPicture?.uri ? (
+                    <View style={M.imagePreviewContainer} >
+                      <Image source={{
+                        uri: albumPicture.uri
+                      }} style={M.imagePreview} />
+                      <View style={M.changePhotoOverlay}>
+                        <Text style={{ color: '#FC6027', fontSize: 10, fontWeight: '700' }}> {t('Recording.ChangePhoto') || 'Change Photo'} ✎</Text>
+                      </View>
                     </View>
-                  </View>
-                ) : (
-                  <View style={M.placeholderBox}>
-                    <View style={M.uploadIconCircle}>
-                      <AppImage source={Images.import} width={22} height={22} tintColor="#FC6027" />
+                  ) : (
+                    <View style={M.placeholderBox} >
+                      <View style={M.uploadIconCircle}>
+                        <AppImage source={Images.import} width={22} height={22} tintColor="#FC6027" />
+                      </View>
+                      < Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}> {t('Recording.UploadAlbumPicture') || 'Upload Album Picture'}</Text>
+                      < Text style={{ color: '#858178', fontSize: 10 }}> {t('Recording.TaptochoosefromGalleryorCamera') || 'Tap to choose from Gallery or Camera'}</Text>
                     </View>
-                    <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>{t('Recording.UploadAlbumPicture') || 'Upload Album Picture'}</Text>
-                    <Text style={{ color: '#858178', fontSize: 10 }}>{t('Recording.TaptochoosefromGalleryorCamera') || 'Tap to choose from Gallery or Camera'}</Text>
-                  </View>
-                )}
+                  )}
               </TouchableOpacity>
 
               {/* Song Title */}
-              <Text style={[M.fieldLabel, { marginTop: 14 }]}>{t('Recording.SongTitle') || 'Song Title'} *</Text>
-              <View style={M.inputBox}>
+              <Text style={[M.fieldLabel, { marginTop: 14 }]}> {t('Recording.SongTitle') || 'Song Title'} * </Text>
+              < View style={M.inputBox} >
                 <TextInput
                   value={title}
                   onChangeText={setTitle}
@@ -6295,8 +6788,8 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
               </View>
 
               {/* Album Name */}
-              <Text style={[M.fieldLabel, { marginTop: 14 }]}>{t('Recording.AlbumName') || 'Album Name'} *</Text>
-              <View style={M.inputBox}>
+              <Text style={[M.fieldLabel, { marginTop: 14 }]}> {t('Recording.AlbumName') || 'Album Name'} * </Text>
+              < View style={M.inputBox} >
                 <TextInput
                   value={albumName}
                   onChangeText={setAlbumName}
@@ -6307,11 +6800,11 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
               </View>
 
               {/* Visibility */}
-              <Text style={[M.fieldLabel, { marginTop: 14 }]}>{t('Visibility') || 'Visibility'}</Text>
-              <View style={M.statusPillRow}>
+              <Text style={[M.fieldLabel, { marginTop: 14 }]}> {t('Visibility') || 'Visibility'}</Text>
+              < View style={M.statusPillRow} >
                 {(['private', 'public'] as const).map(v => (
-                  <TouchableOpacity key={v} onPress={() => setStatus(v)} style={[M.statusPill, status === v && M.statusPillActive]}>
-                    <Text style={[M.statusPillText, status === v && M.statusPillTextActive]}>
+                  <TouchableOpacity key={v} onPress={() => setStatus(v)} style={[M.statusPill, status === v && M.statusPillActive]} >
+                    <Text style={[M.statusPillText, status === v && M.statusPillTextActive]} >
                       {v === 'private' ? `🔒 ${t('Recording.Private') || 'Private'}` : `🌍 ${t('Recording.Public') || 'Public'}`}
                     </Text>
                   </TouchableOpacity>
@@ -6320,21 +6813,24 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
               {/* Meta chips */}
               <View style={M.metaChipsRow}>
-                {[
-                  { label: 'DURATION', value: recordTime.slice(0, 5) },
-                  { label: 'SONG ID', value: String(data?.id || data?.song_id || 'Freestyle') },
-                  { label: 'STATUS', value: saved ? 'Saved' : 'Ready', color: saved ? '#27AE60' : '#FC6027' },
-                ].map(chip => (
-                  <View key={chip.label} style={{ alignItems: 'center' }}>
-                    <Text style={{ color: '#858178', fontSize: 9, fontWeight: '600' }}>{chip.label}</Text>
-                    <Text style={{ color: chip.color || '#FFFFFF', fontSize: 12, fontWeight: '700', marginTop: 2 }}>{chip.value}</Text>
-                  </View>
-                ))}
+                {
+                  [
+                    { label: 'DURATION', value: recordTime.slice(0, 5) },
+                    { label: 'SONG ID', value: String(data?.id || data?.song_id || 'Freestyle') },
+                    { label: 'STATUS', value: saved ? 'Saved' : 'Ready', color: saved ? '#27AE60' : '#FC6027' },
+                  ].map(chip => (
+                    <View key={chip.label} style={{ alignItems: 'center' }} >
+                      <Text style={{ color: '#858178', fontSize: 9, fontWeight: '600' }}> {chip.label} </Text>
+                      < Text style={{ color: chip.color || '#FFFFFF', fontSize: 12, fontWeight: '700', marginTop: 2 }}> {chip.value} </Text>
+                    </View>
+                  ))}
               </View>
 
-              {Boolean(errorMessage) && (
-                <Text style={{ color: '#FF4B4C', fontSize: 13, textAlign: 'center', marginBottom: 10 }}>{errorMessage}</Text>
-              )}
+              {
+                Boolean(errorMessage) && (
+                  <Text style={{ color: '#FF4B4C', fontSize: 13, textAlign: 'center', marginBottom: 10 }}> {errorMessage} </Text>
+                )
+              }
 
               {/* Upload button */}
               {/* <TouchableOpacity onPress={uploadRecording} disabled={isUploading} style={M.uploadButtonWrap} activeOpacity={0.85}>
@@ -6375,16 +6871,18 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
                   end={{ x: 1, y: 1 }}
                   style={M.uploadButtonGradient}
                 >
-                  {isUploading ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <AppImage
-                      source={saved ? Logo.filltick : Images.import}
-                      height={20}
-                      width={20}
-                      tintColor="#FFFFFF"
-                    />
-                  )}
+                  {
+                    isUploading ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <AppImage
+                        source={saved ? Logo.filltick : Images.import
+                        }
+                        height={20}
+                        width={20}
+                        tintColor="#FFFFFF"
+                      />
+                    )}
                   <Text
                     style={[M.uploadButtonText, { flexShrink: 1, textAlign: 'center' }]}
                   >
@@ -7002,6 +7500,84 @@ const R = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 18,
     marginLeft: 2,
+  },
+
+  // Karaoke Equalizer & Mix Card
+  eqCard: {
+    backgroundColor: '#1B1922',
+    borderRadius: 16,
+    padding: 14,
+    width: '100%',
+    marginBottom: 16,
+  },
+  eqTitle: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 10,
+  },
+  eqPresetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 14,
+  },
+  eqPresetPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: '#262330',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  eqPresetPillActive: {
+    backgroundColor: 'rgba(252, 96, 39, 0.18)',
+    borderColor: '#FC6027',
+  },
+  eqPresetText: {
+    color: '#9E9AA7',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  eqPresetTextActive: {
+    color: '#FC6027',
+    fontWeight: '700',
+  },
+  mixRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  mixLabel: {
+    color: '#CCCCCC',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  mixControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  mixBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: '#262330',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mixBtnText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  mixValue: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+    minWidth: 42,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
 
   // Recording Name Field
