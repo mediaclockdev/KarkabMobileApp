@@ -3028,7 +3028,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { useAppColors } from '../share/constants/color';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppImage from '../share/components/AppImage';
 import { Banner, BottomIcons, Images, Logo } from '../share/constants/media';
 import LinearGradient from 'react-native-linear-gradient';
@@ -3050,6 +3050,7 @@ import TrackPlayer from '@rntp/player';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import { useIsHeadphonesConnected, DeviceInfo } from 'react-native-device-info';
 import { Inter } from '../share/constants/fonts';
+import { ms } from '../share/constants/scale';
 
 const generateUploadUuid = () =>
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
@@ -3367,6 +3368,10 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
   };
 
   const initialDurationMs = parseDurationToMs(data?.duration || 0);
+
+  const insets = useSafeAreaInsets();
+  // Detects 3-button nav (~48dp) vs gesture pill (~20dp) vs hardware buttons (0)
+  const isThreeButtonNav = Platform.OS === 'android' && insets.bottom >= 40;
 
   // Player state
   const [playbackPositionMs, setPlaybackPositionMs] = useState(0);
@@ -5153,6 +5158,354 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
 
 
+  // with equilizer and volume controls, and better error handling de
+  // const uploadRecording = async () => {
+  //   // A ref also catches two taps before React renders the disabled button.
+  //   if (uploadControllerRef.current) return;
+
+  //   const localPath = path?.trim();
+  //   const songTitle = title.trim();
+  //   const songAlbum = albumName.trim();
+
+  //   if (!localPath) {
+  //     setErrorMessage(t('Please record a song before uploading.'));
+  //     return;
+  //   }
+
+  //   if (!songTitle) {
+  //     setErrorMessage(t('Please enter a song title'));
+  //     return;
+  //   }
+
+  //   if (!songAlbum) {
+  //     setErrorMessage(t('Please enter an album name'));
+  //     return;
+  //   }
+
+  //   if (/^https?:\/\//i.test(localPath)) {
+  //     setErrorMessage(t('The local recording is unavailable for upload.'));
+  //     return;
+  //   }
+
+  //   const controller = new AbortController();
+  //   uploadControllerRef.current = controller;
+
+  //   let slowTimer: ReturnType<typeof setInterval> | undefined;
+
+  //   const stopSlowMonitor = () => {
+  //     if (slowTimer !== undefined) {
+  //       clearInterval(slowTimer);
+  //       slowTimer = undefined;
+  //     }
+  //   };
+
+  //   try {
+  //     setIsUploading(true);
+  //     setErrorMessage(null);
+  //     setUploadPhase('uploading');
+  //     setUploadPercent(null);
+  //     setRetrySeconds(0);
+  //     setIsSlowUpload(false);
+
+  //     // The same take keeps this ID through automatic and manual retries.
+  //     const uploadId = (takeUploadIdRef.current ??= generateUploadUuid());
+
+  //     const sourceSongId = data?.id ?? data?.song_id;
+  //     const songId =
+  //       sourceSongId != null
+  //         ? String(sourceSongId)
+  //         : (fallbackSongIdRef.current ??= String(generateSongId()));
+
+  //     const recordingUri = toUploadUri(localPath);
+  //     const recordingPath = recordingUri.split(/[?#]/)[0];
+  //     const fileName = recordingPath.split('/').pop() || 'recording';
+  //     const extension = fileName.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+  //     const audioType =
+  //       AUDIO_MIME_TYPES[extension ?? ''] || 'application/octet-stream';
+
+  //     const visibility = status || 'private';
+  //     const offsetMs = instrumentalOffsetMsRef.current;
+  //     const retryDelays = SERVER_SUPPORTS_UPLOAD_ID ? RETRY_DELAYS_MS : [];
+
+  //     // Build fresh multipart data for each attempt using the same take.
+  //     const buildFormData = () => {
+  //       const formData = new FormData();
+
+  //       formData.append('song_id', songId);
+  //       formData.append('status', visibility);
+  //       formData.append('album_name', songAlbum);
+  //       formData.append('title', songTitle);
+  //       formData.append('is_headphone', isHeadphoneConnected ? 'yes' : 'no');
+  //       formData.append(
+  //         'noise_cancellation',
+  //         noiseCancelEnabled ? 'true' : 'false',
+  //       );
+  //       formData.append('eq_preset', eqPreset);
+  //       formData.append('vocal_volume', String(vocalVolume));
+  //       formData.append('music_volume', String(musicVolume));
+  //       formData.append('duration', recordTime ? recordTime.slice(0, 5) : '00:00');
+
+  //       formData.append('recordingFile', {
+  //         uri: recordingUri,
+  //         type: audioType,
+  //         name: fileName,
+  //       } as any);
+
+  //       formData.append('mix_audio', instrumentalUrl ? 'true' : 'false');
+
+  //       if (instrumentalUrl) {
+  //         formData.append('instrumental_url', instrumentalUrl);
+  //         formData.append('instrumental_offset_ms', String(offsetMs));
+  //       }
+
+  //       if (albumPicture?.uri) {
+  //         formData.append('album_picture', {
+  //           uri: toUploadUri(albumPicture.uri),
+  //           type: albumPicture.type || 'image/jpeg',
+  //           name: albumPicture.name || 'album_picture.jpg',
+  //         } as any);
+  //       }
+
+  //       return formData;
+  //     };
+
+  //     for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+  //       if (controller.signal.aborted) return;
+
+  //       const startedAt = Date.now();
+  //       let bytesSent = 0;
+  //       let lastLoggedPercent = -1;
+
+  //       console.log('[Upload] Started', {
+  //         uploadId,
+  //         songId,
+  //         attempt: attempt + 1,
+  //       });
+  //       let totalBytes: number | undefined;
+  //       let sampleStartedAt = startedAt;
+  //       let sampleBytes = 0;
+  //       let transferFinished = false;
+  //       let slowToastShown = false;
+  //       let attemptActive = true;
+
+  //       setUploadPhase('uploading');
+  //       setUploadPercent(null);
+  //       setIsSlowUpload(false);
+  //       setRetrySeconds(0);
+
+  //       // Check average reported progress over 15-second windows.
+  //       // 32 KiB/s is a configurable UI threshold.
+  //       slowTimer = setInterval(() => {
+  //         if (controller.signal.aborted || transferFinished) return;
+
+  //         const now = Date.now();
+  //         const elapsedMs = now - sampleStartedAt;
+  //         if (elapsedMs < 15_000) return;
+
+  //         const bytesPerSecond = ((bytesSent - sampleBytes) * 1000) / elapsedMs;
+  //         sampleStartedAt = now;
+  //         sampleBytes = bytesSent;
+
+  //         const slow = bytesPerSecond < 32 * 1024;
+  //         setIsSlowUpload(slow);
+
+  //         if (slow && !slowToastShown) {
+  //           slowToastShown = true;
+
+  //           console.log('Recording upload is progressing slowly', {
+  //             uploadId,
+  //             songId,
+  //             attempt: attempt + 1,
+  //             bytesSent,
+  //             totalBytes,
+  //             reportedKiBPerSecond: Math.round(bytesPerSecond / 1024),
+  //           });
+
+  //           dispatch(showToast({
+  //             visible: true,
+  //             message: t('upload.slow'),
+  //             type: 'info',
+  //           }));
+  //         }
+  //       }, 1_000);
+
+  //       try {
+  //         const response = await ApiService.post<UploadReply>(
+  //           apiUrls.uploadrecording,
+  //           buildFormData(),
+  //           {
+  //             signal: controller.signal,
+  //             timeout: UPLOAD_TIMEOUT_MS,
+  //             headers: {
+  //               'Content-Type': 'multipart/form-data',
+  //               ...(SERVER_SUPPORTS_UPLOAD_ID
+  //                 ? { 'Idempotency-Key': uploadId }
+  //                 : {}),
+  //             },
+  //             // onUploadProgress: ({ loaded, total }) => {
+  //             //   if (!attemptActive || controller.signal.aborted) return;
+
+  //             //   bytesSent = loaded;
+
+  //             //   // Some devices omit the total. The UI shows a spinner then.
+  //             //   if (typeof total !== 'number' || total <= 0) return;
+
+  //             //   totalBytes = total;
+  //             //   if (loaded >= total) {
+  //             //     transferFinished = true;
+  //             //     stopSlowMonitor();
+  //             //     setUploadPercent(100);
+  //             //     setIsSlowUpload(false);
+  //             //     setUploadPhase('confirming');
+  //             //     return;
+  //             //   }
+
+  //             //   setUploadPercent(Math.min(99, Math.floor((loaded * 100) / total)));
+  //             // },
+
+  //             onUploadProgress: ({ loaded, total }) => {
+  //               if (!attemptActive || controller.signal.aborted) return;
+
+  //               bytesSent = loaded;
+
+  //               if (typeof total !== 'number' || total <= 0) {
+  //                 if (lastLoggedPercent === -1) {
+  //                   console.log('[Upload] Sending file; total size unavailable', {
+  //                     uploadId,
+  //                     bytesSent: loaded,
+  //                   });
+  //                   lastLoggedPercent = 0;
+  //                 }
+  //                 return;
+  //               }
+
+  //               totalBytes = total;
+  //               const percent = Math.min(100, Math.floor((loaded / total) * 100));
+
+  //               if (
+  //                 lastLoggedPercent === -1 ||
+  //                 percent >= lastLoggedPercent + 10 ||
+  //                 (percent === 100 && lastLoggedPercent !== 100)
+  //               ) {
+  //                 console.log(`[Upload] ${percent}%`, {
+  //                   uploadId,
+  //                   bytesSent: loaded,
+  //                   totalBytes: total,
+  //                   elapsedMs: Date.now() - startedAt,
+  //                 });
+  //                 lastLoggedPercent = percent;
+  //               }
+
+  //               setUploadPercent(percent);
+
+  //               if (loaded >= total) {
+  //                 transferFinished = true;
+  //                 stopSlowMonitor();
+  //                 setIsSlowUpload(false);
+  //                 setUploadPhase('confirming');
+  //               }
+  //             },
+  //           },
+  //         );
+
+  //         if (controller.signal.aborted) return;
+
+  //         if (!response.data?.success) {
+  //           setErrorMessage(response.data?.message || t('upload.failed'));
+  //           return;
+  //         }
+
+  //         console.log('[Upload] Server confirmed save', {
+  //           uploadId,
+  //           elapsedMs: Date.now() - startedAt,
+  //         });
+
+  //         setSaved(true);
+  //         setSaveModalVisible(false);
+  //         setTitle('');
+  //         setAlbumName('');
+  //         setAlbumPicture(null);
+
+  //         dispatch(showToast({
+  //           visible: true,
+  //           message:
+  //             visibility === 'private'
+  //               ? t('Recording saved successfully.')
+  //               : t('Request submitted. Awaiting admin approval to publish your song'),
+  //           type: 'success',
+  //         }));
+
+  //         return;
+  //       } catch (error) {
+  //         attemptActive = false;
+  //         stopSlowMonitor();
+
+  //         if (controller.signal.aborted) return;
+
+  //         const failure = (error ?? {}) as UploadFailure;
+  //         const delayMs = retryDelays[attempt];
+
+  //         console.log('Recording upload failed', {
+  //           uploadId,
+  //           songId,
+  //           platform: Platform.OS,
+  //           attempt: attempt + 1,
+  //           elapsedMs: Date.now() - startedAt,
+  //           bytesSent,
+  //           totalBytes,
+  //           code: failure.code,
+  //           httpStatus: failure.status,
+  //           message: failure.originalMessage || failure.message,
+  //           hasCover: Boolean(albumPicture?.uri),
+  //           hasInstrumental: Boolean(instrumentalUrl),
+  //         });
+
+  //         if (delayMs === undefined || !canRetryUpload(failure)) {
+  //           throw error;
+  //         }
+
+  //         setIsSlowUpload(false);
+  //         setUploadPhase('retrying');
+
+  //         const retryAt = Date.now() + delayMs;
+  //         while (!controller.signal.aborted) {
+  //           const remainingMs = retryAt - Date.now();
+  //           if (remainingMs <= 0) break;
+
+  //           setRetrySeconds(Math.ceil(remainingMs / 1000));
+  //           await new Promise<void>(resolve =>
+  //             setTimeout(resolve, Math.min(1000, remainingMs)),
+  //           );
+  //         }
+  //       } finally {
+  //         attemptActive = false;
+  //         stopSlowMonitor();
+  //       }
+  //     }
+  //   } catch (error) {
+  //     if (!controller.signal.aborted) {
+  //       const failure = (error ?? {}) as UploadFailure;
+
+  //       // A missing response leaves the server's save status uncertain.
+  //       setErrorMessage(
+  //         canRetryUpload(failure)
+  //           ? t('upload.unconfirmed')
+  //           : failure.message || t('upload.failed'),
+  //       );
+  //     }
+  //   } finally {
+  //     stopSlowMonitor();
+  //     uploadControllerRef.current = null;
+
+  //     if (!controller.signal.aborted) {
+  //       setIsUploading(false);
+  //       setUploadPhase('idle');
+  //       setUploadPercent(null);
+  //       setRetrySeconds(0);
+  //       setIsSlowUpload(false);
+  //     }
+  //   }
+  // };
 
   const uploadRecording = async () => {
     // A ref also catches two taps before React renders the disabled button.
@@ -5213,16 +5566,30 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
       const recordingUri = toUploadUri(localPath);
       const recordingPath = recordingUri.split(/[?#]/)[0];
-      const fileName = recordingPath.split('/').pop() || 'recording';
+      const rawFileName = recordingPath.split('/').pop() || 'recording';
+
+      // Android records the voice as AUDIO-ONLY ".mp4". Some servers treat
+      // ".mp4" as video and the merge fails. Same AAC audio → send as ".m4a".
+      const isAudioOnlyMp4 = /\.mp4$/i.test(rawFileName);
+      const fileName = isAudioOnlyMp4
+        ? rawFileName.replace(/\.mp4$/i, '.m4a')
+        : rawFileName;
       const extension = fileName.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
-      const audioType =
-        AUDIO_MIME_TYPES[extension ?? ''] || 'application/octet-stream';
+      const audioType = isAudioOnlyMp4
+        ? 'audio/mp4'
+        : AUDIO_MIME_TYPES[extension ?? ''] || 'application/octet-stream';
 
       const visibility = status || 'private';
       const offsetMs = instrumentalOffsetMsRef.current;
       const retryDelays = SERVER_SUPPORTS_UPLOAD_ID ? RETRY_DELAYS_MS : [];
 
       // Build fresh multipart data for each attempt using the same take.
+      // Mixing with the backing track is ON by default. If the server can't
+      // merge, the take is saved once more as vocal only (see below), so the
+      // user never loses a recording.
+      let mixWithMusic = Boolean(instrumentalUrl);
+      let savedWithoutMusic = false;
+
       const buildFormData = () => {
         const formData = new FormData();
 
@@ -5246,9 +5613,9 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
           name: fileName,
         } as any);
 
-        formData.append('mix_audio', instrumentalUrl ? 'true' : 'false');
+        formData.append('mix_audio', mixWithMusic ? 'true' : 'false');
 
-        if (instrumentalUrl) {
+        if (mixWithMusic && instrumentalUrl) {
           formData.append('instrumental_url', instrumentalUrl);
           formData.append('instrumental_offset_ms', String(offsetMs));
         }
@@ -5334,7 +5701,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
               headers: {
                 'Content-Type': 'multipart/form-data',
                 ...(SERVER_SUPPORTS_UPLOAD_ID
-                  ? { 'Idempotency-Key': uploadId }
+                  ? { 'Idempotency-Key': mixWithMusic ? uploadId : `${uploadId}-vocal` }
                   : {}),
               },
               // onUploadProgress: ({ loaded, total }) => {
@@ -5406,7 +5773,20 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
           if (controller.signal.aborted) return;
 
           if (!response.data?.success) {
-            setErrorMessage(response.data?.message || t('upload.failed'));
+            const serverMessage = String(response.data?.message ?? '');
+            console.log('[Upload] Server rejected upload', { uploadId, serverMessage });
+
+            // Merge with the backing track failed on the server → save vocal only.
+            if (mixWithMusic && /ffmpeg|merge|mix/i.test(serverMessage)) {
+              console.log('[Upload] Merge failed on server, retrying as vocal only');
+              mixWithMusic = false;
+              savedWithoutMusic = true;
+              attempt -= 1; // does not count as a network retry
+              continue;
+            }
+
+            // Never show raw server / FFmpeg output to the user.
+            setErrorMessage(t('upload.failed'));
             return;
           }
 
@@ -5423,11 +5803,12 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
 
           dispatch(showToast({
             visible: true,
-            message:
-              visibility === 'private'
+            message: savedWithoutMusic
+              ? t('upload.savedWithoutMusic')
+              : visibility === 'private'
                 ? t('Recording saved successfully.')
                 : t('Request submitted. Awaiting admin approval to publish your song'),
-            type: 'success',
+            type: savedWithoutMusic ? 'info' : 'success',
           }));
 
           return;
@@ -5482,10 +5863,13 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         const failure = (error ?? {}) as UploadFailure;
 
         // A missing response leaves the server's save status uncertain.
+        console.log('[Upload] Final failure', {
+          code: failure.code,
+          httpStatus: failure.status,
+          message: failure.originalMessage || failure.message,
+        });
         setErrorMessage(
-          canRetryUpload(failure)
-            ? t('upload.unconfirmed')
-            : failure.message || t('upload.failed'),
+          canRetryUpload(failure) ? t('upload.unconfirmed') : t('upload.failed'),
         );
       }
     } finally {
@@ -5501,8 +5885,6 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
       }
     }
   };
-
-
 
 
 
@@ -6131,7 +6513,8 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         {/* Action Buttons: [ Pause ]  [ Finish ] */}
         <View style={S.buttonsRow}>
           {countdown !== null ? (
-            <View style={S.countdownWrap} >
+            <View style={[S.countdownWrap, {
+            }]} >
               <SmoothCountdown count={countdown} />
             </View>
           ) : recording ? (
@@ -6222,7 +6605,9 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
             <TouchableOpacity
               onPress={startCountdown}
               activeOpacity={0.85}
-              style={S.finishButtonWrap}
+              style={[S.finishButtonWrap, {
+
+              }]}
               disabled={instrumentalLoading}
             >
               <LinearGradient
@@ -6368,7 +6753,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
             </View>
 
             {/* Karaoke Equalizer & Mix Controls */}
-            <View style={R.eqCard}>
+            {/* <View style={R.eqCard}>
               <Text style={R.eqTitle}> Equalizer & Mix </Text>
 
               < View style={R.eqPresetRow} >
@@ -6432,7 +6817,7 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
                     </View>
                   </View>
                 )}
-            </View>
+            </View> */}
 
             {/* Recording Name Input */}
             <Text style={R.inputLabel}> {t('Recording.Recordingname')} </Text>
@@ -6718,122 +7103,124 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
         onRequestClose={() => setSaveModalVisible(false)
         }
       >
+      
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
           style={M.modalOverlay}
         >
-          <TouchableOpacity
-            activeOpacity={1}
-            onPress={() => setSaveModalVisible(false)}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={M.sheetContainer}>
-            <LinearGradient
-              colors={['#FF6315', '#D61A80', '#8500DC']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={{ height: 3 }}
+            <TouchableOpacity
+              activeOpacity={1}
+              onPress={() => setSaveModalVisible(false)}
+              style={StyleSheet.absoluteFill}
             />
+            <View style={M.sheetContainer}>
+              <LinearGradient
+                colors={['#FF6315', '#D61A80', '#8500DC']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={{ height: 3 }}
+              />
 
-            < View style={M.sheetHeader} >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={M.headerIconWrap}>
-                  <Text style={{ fontSize: 18 }}>🎵</Text>
+              < View style={M.sheetHeader} >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View style={M.headerIconWrap}>
+                    <Text style={{ fontSize: 18 }}>🎵</Text>
+                  </View>
+                  < View >
+                    <Text style={M.headerTitle}> {t('Recording.Saverecording') || 'Save Recording'}</Text>
+                    < Text style={M.headerSubtitle} > {t('Recording.Addsongdetailsbeforesaving') || 'Add song details before saving'}</Text>
+                  </View>
                 </View>
-                < View >
-                  <Text style={M.headerTitle}> {t('Recording.Saverecording') || 'Save Recording'}</Text>
-                  < Text style={M.headerSubtitle} > {t('Recording.Addsongdetailsbeforesaving') || 'Add song details before saving'}</Text>
+                < TouchableOpacity onPress={() => setSaveModalVisible(false)} style={M.closeButton} >
+                  <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 16 }}>✕</Text>
+                </TouchableOpacity>
+              </View>
+
+              < ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={M.sheetScrollContent} >
+                {/* Album Picture */}
+                < Text style={M.fieldLabel} > {t('Recording.AlbumPicture') || 'Album Picture'}</Text>
+                < TouchableOpacity onPress={handleSelectImageSource} style={M.imageTouchArea} activeOpacity={0.8} >
+                  {
+                    albumPicture?.uri ? (
+                      <View style={M.imagePreviewContainer} >
+                        <Image source={{
+                          uri: albumPicture.uri
+                        }} style={M.imagePreview} />
+                        <View style={M.changePhotoOverlay}>
+                          <Text style={{ color: '#FC6027', fontSize: 10, fontWeight: '700' }}> {t('Recording.ChangePhoto') || 'Change Photo'} ✎</Text>
+                        </View>
+                      </View>
+                    ) : (
+                      <View style={M.placeholderBox} >
+                        <View style={M.uploadIconCircle}>
+                          <AppImage source={Images.import} width={22} height={22} tintColor="#FC6027" />
+                        </View>
+                        < Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}> {t('Recording.UploadAlbumPicture') || 'Upload Album Picture'}</Text>
+                        < Text style={{ color: '#858178', fontSize: 10 }}> {t('Recording.TaptochoosefromGalleryorCamera') || 'Tap to choose from Gallery or Camera'}</Text>
+                      </View>
+                    )}
+                </TouchableOpacity>
+
+                {/* Song Title */}
+                <Text style={[M.fieldLabel, { marginTop: 14 }]}> {t('Recording.SongTitle') || 'Song Title'} * </Text>
+                < View style={M.inputBox} >
+                  <TextInput
+                    value={title}
+                    onChangeText={setTitle}
+                    placeholder={t('Recording.Entertitle') || 'Enter title'}
+                    placeholderTextColor="#6E6B7B"
+                    style={M.textInput}
+                  />
                 </View>
-              </View>
-              < TouchableOpacity onPress={() => setSaveModalVisible(false)} style={M.closeButton} >
-                <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 16 }}>✕</Text>
-              </TouchableOpacity>
-            </View>
 
-            < ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={M.sheetScrollContent} >
-              {/* Album Picture */}
-              < Text style={M.fieldLabel} > {t('Recording.AlbumPicture') || 'Album Picture'}</Text>
-              < TouchableOpacity onPress={handleSelectImageSource} style={M.imageTouchArea} activeOpacity={0.8} >
-                {
-                  albumPicture?.uri ? (
-                    <View style={M.imagePreviewContainer} >
-                      <Image source={{
-                        uri: albumPicture.uri
-                      }} style={M.imagePreview} />
-                      <View style={M.changePhotoOverlay}>
-                        <Text style={{ color: '#FC6027', fontSize: 10, fontWeight: '700' }}> {t('Recording.ChangePhoto') || 'Change Photo'} ✎</Text>
-                      </View>
-                    </View>
-                  ) : (
-                    <View style={M.placeholderBox} >
-                      <View style={M.uploadIconCircle}>
-                        <AppImage source={Images.import} width={22} height={22} tintColor="#FC6027" />
-                      </View>
-                      < Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}> {t('Recording.UploadAlbumPicture') || 'Upload Album Picture'}</Text>
-                      < Text style={{ color: '#858178', fontSize: 10 }}> {t('Recording.TaptochoosefromGalleryorCamera') || 'Tap to choose from Gallery or Camera'}</Text>
-                    </View>
-                  )}
-              </TouchableOpacity>
+                {/* Album Name */}
+                <Text style={[M.fieldLabel, { marginTop: 14 }]}> {t('Recording.AlbumName') || 'Album Name'} * </Text>
+                < View style={M.inputBox} >
+                  <TextInput
+                    value={albumName}
+                    onChangeText={setAlbumName}
+                    placeholder={t('Recording.Enteralbumname') || 'Enter album name'}
+                    placeholderTextColor="#6E6B7B"
+                    style={M.textInput}
+                  />
+                </View>
 
-              {/* Song Title */}
-              <Text style={[M.fieldLabel, { marginTop: 14 }]}> {t('Recording.SongTitle') || 'Song Title'} * </Text>
-              < View style={M.inputBox} >
-                <TextInput
-                  value={title}
-                  onChangeText={setTitle}
-                  placeholder={t('Recording.Entertitle') || 'Enter title'}
-                  placeholderTextColor="#6E6B7B"
-                  style={M.textInput}
-                />
-              </View>
-
-              {/* Album Name */}
-              <Text style={[M.fieldLabel, { marginTop: 14 }]}> {t('Recording.AlbumName') || 'Album Name'} * </Text>
-              < View style={M.inputBox} >
-                <TextInput
-                  value={albumName}
-                  onChangeText={setAlbumName}
-                  placeholder={t('Recording.Enteralbumname') || 'Enter album name'}
-                  placeholderTextColor="#6E6B7B"
-                  style={M.textInput}
-                />
-              </View>
-
-              {/* Visibility */}
-              <Text style={[M.fieldLabel, { marginTop: 14 }]}> {t('Visibility') || 'Visibility'}</Text>
-              < View style={M.statusPillRow} >
-                {(['private', 'public'] as const).map(v => (
-                  <TouchableOpacity key={v} onPress={() => setStatus(v)} style={[M.statusPill, status === v && M.statusPillActive]} >
-                    <Text style={[M.statusPillText, status === v && M.statusPillTextActive]} >
-                      {v === 'private' ? `🔒 ${t('Recording.Private') || 'Private'}` : `🌍 ${t('Recording.Public') || 'Public'}`}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              {/* Meta chips */}
-              <View style={M.metaChipsRow}>
-                {
-                  [
-                    { label: 'DURATION', value: recordTime.slice(0, 5) },
-                    { label: 'SONG ID', value: String(data?.id || data?.song_id || 'Freestyle') },
-                    { label: 'STATUS', value: saved ? 'Saved' : 'Ready', color: saved ? '#27AE60' : '#FC6027' },
-                  ].map(chip => (
-                    <View key={chip.label} style={{ alignItems: 'center' }} >
-                      <Text style={{ color: '#858178', fontSize: 9, fontWeight: '600' }}> {chip.label} </Text>
-                      < Text style={{ color: chip.color || '#FFFFFF', fontSize: 12, fontWeight: '700', marginTop: 2 }}> {chip.value} </Text>
-                    </View>
+                {/* Visibility */}
+                <Text style={[M.fieldLabel, { marginTop: 14 }]}> {t('Visibility') || 'Visibility'}</Text>
+                < View style={M.statusPillRow} >
+                  {(['private', 'public'] as const).map(v => (
+                    <TouchableOpacity key={v} onPress={() => setStatus(v)} style={[M.statusPill, status === v && M.statusPillActive]} >
+                      <Text style={[M.statusPillText, status === v && M.statusPillTextActive]} >
+                        {v === 'private' ? `🔒 ${t('Recording.Private') || 'Private'}` : `🌍 ${t('Recording.Public') || 'Public'}`}
+                      </Text>
+                    </TouchableOpacity>
                   ))}
-              </View>
+                </View>
 
-              {
-                Boolean(errorMessage) && (
-                  <Text style={{ color: '#FF4B4C', fontSize: 13, textAlign: 'center', marginBottom: 10 }}> {errorMessage} </Text>
-                )
-              }
+                {/* Meta chips */}
+                <View style={M.metaChipsRow}>
+                  {
+                    [
+                      { label: 'DURATION', value: recordTime.slice(0, 5) },
+                      { label: 'SONG ID', value: String(data?.id || data?.song_id || 'Freestyle') },
+                      { label: 'STATUS', value: saved ? 'Saved' : 'Ready', color: saved ? '#27AE60' : '#FC6027' },
+                    ].map(chip => (
+                      <View key={chip.label} style={{ alignItems: 'center' }} >
+                        <Text style={{ color: '#858178', fontSize: 9, fontWeight: '600' }}> {chip.label} </Text>
+                        < Text style={{ color: chip.color || '#FFFFFF', fontSize: 12, fontWeight: '700', marginTop: 2 }}> {chip.value} </Text>
+                      </View>
+                    ))}
+                </View>
 
-              {/* Upload button */}
-              {/* <TouchableOpacity onPress={uploadRecording} disabled={isUploading} style={M.uploadButtonWrap} activeOpacity={0.85}>
+                {
+                  Boolean(errorMessage) && (
+                    <Text style={{ color: '#FF4B4C', fontSize: 13, textAlign: 'center', marginBottom: 10 }}> {errorMessage} </Text>
+                  )
+                }
+
+                {/* Upload button */}
+                {/* <TouchableOpacity onPress={uploadRecording} disabled={isUploading} style={M.uploadButtonWrap} activeOpacity={0.85}>
                 <LinearGradient
                   colors={saved ? ['#27AE60', '#2ECC71'] : ['#FF6315', '#D61A80', '#8500DC']}
                   start={{ x: 0.2, y: 0 }}
@@ -6852,46 +7239,52 @@ const Recording = ({ data: propData }: RecordingProps = {}) => {
                   )}
                 </LinearGradient>
               </TouchableOpacity> */}
-              <TouchableOpacity
-                onPress={uploadRecording}
-                disabled={isUploading}
-                accessibilityRole="button"
-                accessibilityLabel={uploadButtonLabel}
-                accessibilityState={{ disabled: isUploading, busy: isUploading }}
-                style={M.uploadButtonWrap}
-                activeOpacity={0.85}
-              >
-                <LinearGradient
-                  colors={
-                    saved
-                      ? ['#27AE60', '#2ECC71']
-                      : ['#FF6315', '#D61A80', '#8500DC']
-                  }
-                  start={{ x: 0.2, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={M.uploadButtonGradient}
+                <TouchableOpacity
+                  onPress={uploadRecording}
+                  disabled={isUploading}
+                  accessibilityRole="button"
+                  accessibilityLabel={uploadButtonLabel}
+                  accessibilityState={{ disabled: isUploading, busy: isUploading }}
+                  style={[M.uploadButtonWrap, {
+                    marginBottom: Platform.OS === 'android' && isThreeButtonNav ? ms(30) : 0
+
+                  }]}
+                  activeOpacity={0.85}
                 >
-                  {
-                    isUploading ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <AppImage
-                        source={saved ? Logo.filltick : Images.import
-                        }
-                        height={20}
-                        width={20}
-                        tintColor="#FFFFFF"
-                      />
-                    )}
-                  <Text
-                    style={[M.uploadButtonText, { flexShrink: 1, textAlign: 'center' }]}
+                  <LinearGradient
+                    colors={
+                      saved
+                        ? ['#27AE60', '#2ECC71']
+                        : ['#FF6315', '#D61A80', '#8500DC']
+                    }
+                    start={{ x: 0.2, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={M.uploadButtonGradient}
                   >
-                    {uploadButtonLabel}
-                  </Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            </ScrollView>
-          </View>
+                    {
+                      isUploading ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <AppImage
+                          source={saved ? Logo.filltick : Images.import
+                          }
+                          height={20}
+                          width={20}
+                          tintColor="#FFFFFF"
+                        />
+                      )}
+                    <Text
+                      style={[M.uploadButtonText, { flexShrink: 1, textAlign: 'center' }]}
+                    >
+                      {uploadButtonLabel}
+                    </Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </ScrollView>
+            </View>
+
+
+
         </KeyboardAvoidingView>
       </Modal>
     );
@@ -7247,6 +7640,7 @@ const S = StyleSheet.create({
     height: 54,
     borderRadius: 16,
     overflow: 'hidden',
+    // marginBottom: ms(35)
   },
   finishButtonGradient: {
     flex: 1,

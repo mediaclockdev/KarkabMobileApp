@@ -4,6 +4,7 @@ import {
     Alert,
     Animated,
     FlatList,
+    Keyboard,
     KeyboardAvoidingView,
     Modal,
     PanResponder,
@@ -14,7 +15,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import ApiService from '../../services/api';
@@ -30,6 +31,7 @@ import { showToast } from '../../auth/redux/authSlice';
 import { useAppDispatch } from '../../share/hooks/useAppSelector';
 import { playPlaylistById } from '../../services/player';
 import { useTranslation } from 'react-i18next';
+import { ms } from '../../share/constants/scale';
 type Playlist = {
     id: string;
     name: string;
@@ -418,6 +420,11 @@ const CreatePlaylist = () => {
     const colors = useAppColors();
     const dispatch = useAppDispatch();
     const { t } = useTranslation();
+
+
+        const insets = useSafeAreaInsets();
+        // Detects 3-button nav (~48dp) vs gesture pill (~20dp) vs hardware buttons (0)
+        const isThreeButtonNav = Platform.OS === 'android' && insets.bottom >= 40;
 
     const [search, setSearch] = useState('');
     const [deletingPlaylist, setDeletingPlaylist] = useState(false);
@@ -1238,7 +1245,10 @@ const CreatePlaylist = () => {
                             {/* Submit Button */}
                             <TouchableOpacity
                                 activeOpacity={0.85}
-                                style={styles.modalCreateButton}
+                                style={[styles.modalCreateButton,{
+                                                            marginBottom: Platform.OS === 'android'  && isThreeButtonNav ? ms(20) : 0
+                                    
+                                }]}
                                 onPress={handleSavePlaylist}
                                 disabled={savingPlaylist}
                             >

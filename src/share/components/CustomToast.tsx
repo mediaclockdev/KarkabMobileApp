@@ -11,6 +11,7 @@ import AppText from './AppText';
 import { useAppColors } from '../constants/color';
 import { Inter } from '../constants/fonts';
 import { useTranslation } from 'react-i18next';
+import { ms } from '../constants/scale';
 interface Props {
     visible: boolean;
     message: string;
@@ -213,7 +214,8 @@ const styles = StyleSheet.create({
         position: 'absolute',
         left: 0,
         right: 0,
-        bottom: 25,
+        bottom: 0,
+        top: ms(30),
         zIndex: 99999,
         elevation: 999,
         alignItems: 'center',

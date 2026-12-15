@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { StatusBar } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import Providers from './providers';
 import RootNavigator from '../navigation/RootNavigator';
@@ -12,6 +11,10 @@ import {
     ensureFcmToken,
     getCachedFcmToken,
 } from '../services/fcmToken';
+
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
+
+    
 
 const App = () => {
     useEffect(() => {
@@ -65,7 +68,7 @@ const App = () => {
     }, []);
 
     return (
-        <SafeAreaProvider>
+       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
             <StatusBar
                 barStyle="light-content"
                 backgroundColor="#000000"

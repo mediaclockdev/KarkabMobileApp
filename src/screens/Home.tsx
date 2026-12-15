@@ -9,6 +9,7 @@ import {
   Dimensions,
   ImageBackground,
   Text,
+  Platform,
 } from 'react-native';
 import color, { useAppColors } from '../share/constants/color';
 import AppText from '../share/components/AppText';
@@ -19,7 +20,7 @@ import AppImage from '../share/components/AppImage';
 import { Images } from '../share/constants/media';
 import MusicList from '../share/components/MusicList';
 import SearchBar from '../share/components/SearchBar';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Inter } from '../share/constants/fonts';
 import apiUrls from '../services/apiUrls';
 import ApiService from '../services/api';
@@ -77,6 +78,19 @@ const Home = () => {
 
   // ─── Track whether the initial load has ever finished ───────────────────────
   const initialLoadDone = useRef(false);
+
+    const insets = useSafeAreaInsets();
+  // Detects 3-button nav (~48dp) vs gesture pill (~20dp) vs hardware buttons (0)
+  const isThreeButtonNav = Platform.OS === 'android' && insets.bottom >= 40;
+
+  // Give extra breathing room when 3-button bar is enabled, or a clean 16px default
+  const bottomPadding = isThreeButtonNav
+    ? insets.bottom + 12
+    : Math.max(insets.bottom, 16);
+
+
+console.log("bottomPadding", bottomPadding, "insets.bottom", insets.bottom, "isThreeButtonNav", isThreeButtonNav)
+
 
   // ─── Load all home screen data together, show skeleton only on first load ───
   const loadHomeData = async (isRefresh = false) => {

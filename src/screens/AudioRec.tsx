@@ -2055,7 +2055,7 @@ const AudioRec = () => {
               </View>
 
               {/* Sing This Song CTA Button */}
-              <View style={[styles.ctaWrapper, { paddingBottom: Platform.OS == 'ios' ? Math.max(insets.bottom - 30) : Math.max(insets.bottom, 12) }]}>
+              <View style={[styles.ctaWrapper, { paddingBottom: Platform.OS == 'ios' ? Math.max(insets.bottom - 30) : 0 }]}>
                 <TouchableOpacity
                   activeOpacity={0.85}
                   disabled={screenLoading || type === 'recordings'}

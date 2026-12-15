@@ -31,6 +31,9 @@ import { storage } from '../share/storage/mmkv';
 import { useTranslation } from 'react-i18next';
 import Toast from 'react-native-toast-message';
 import Share from 'react-native-share';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ms } from '../share/constants/scale';
+import SafeModal from '../share/components/ SafeModal';
 
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -76,6 +79,11 @@ const SongActionSheet = ({
     ).current;
 
     const [mounted, setMounted] = React.useState(visible);
+
+
+    const insets = useSafeAreaInsets();
+    // Detects 3-button nav (~48dp) vs gesture pill (~20dp) vs hardware buttons (0)
+    const isThreeButtonNav = Platform.OS === 'android' && insets.bottom >= 40;
 
     // --- Rename Recording Feature State ---
     const [renameModalVisible, setRenameModalVisible] = React.useState(false);
@@ -1268,6 +1276,8 @@ const SongActionSheet = ({
                     styles.sheet,
                     {
                         transform: [{ translateY }],
+                        marginBottom: Platform.OS === 'android' && isThreeButtonNav ? ms(30) : 0
+
                     },
                 ]}
             >
@@ -1520,7 +1530,11 @@ const SongActionSheet = ({
                 animationType="fade"
                 onRequestClose={() => setCreatePlaylistModalVisible(false)}
             >
-                <View style={styles.modalOverlay}>
+
+                <View style={[styles.modalOverlay, {
+                    marginBottom: Platform.OS === 'android' && isThreeButtonNav ? ms(20) : 0
+
+                }]}>
                     <View style={styles.playlistModalContainer}>
                         <View style={styles.modalHeaderInner}>
                             <AppText
@@ -1665,7 +1679,7 @@ export default SongActionSheet;
 
 const styles = StyleSheet.create({
     overlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
     },
     sheet: {
         position: 'absolute',
