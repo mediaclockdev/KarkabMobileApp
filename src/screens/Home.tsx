@@ -1195,7 +1195,7 @@ const MoodCard = ({ item, onpress }: any) => (
         <Text
           numberOfLines={1}
           style={styles.moodSubtitle}>
-          {item.songsCount} {t('Home.Songs')}
+          {item.songsCount} {t('Home.Song')}
         </Text>
       </View>
       <AppImage

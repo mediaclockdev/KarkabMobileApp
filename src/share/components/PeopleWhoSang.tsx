@@ -15,7 +15,8 @@ import { Images, Logo } from '../constants/media';
 import color from '../constants/color';
 import { useTranslation } from 'react-i18next';
 import LinearGradient from 'react-native-linear-gradient';
-
+import { I18nManager } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 interface Artist {
     id: string;
     name: string;
@@ -154,60 +155,153 @@ const PeopleWhoSang = ({
                 }
                 contentContainerStyle={styles.listContent}
 
+                // ListEmptyComponent={
+                //     <View
+                //         style={[
+                //             styles.emptyContainer,
+                //             { width: width - 52 },
+                //         ]}
+                //     >
+                //         <AppImage
+                //             source={Logo.ymusic}
+                //             width={40}
+                //             height={40}
+                //         />
+
+                //         <AppText
+                //             color={color.darkthemetext}
+                //             fontSize={15}
+                //             fontFamily={Inter.semibold}
+                //             marginTop={12}
+                //             style={{ textAlign: 'center' }}
+                //         >
+                //             {t('Home.PeopleWhoSangempty')}
+                //         </AppText>
+
+                //         <AppText
+                //             color="#A9A9A9"
+                //             fontSize={12}
+                //             fontFamily={Inter.regular}
+                //             marginTop={8}
+                //             style={{ textAlign: 'center' }}
+                //         >
+                //             {t('Home.PeopleWhoSangEmptyDescription')}
+                //         </AppText>
+
+                //         <TouchableOpacity
+                //             activeOpacity={0.85}
+                //             onPress={() => {
+                //                 navigation.navigate('Library');
+                //             }}
+                //             style={{ marginTop: 16, height: 32, width: 106 }}
+                //         >
+                //             <LinearGradient
+                //                 colors={BRAND_GRADIENT}
+                //                 start={{ x: 0, y: 0 }}
+                //                 end={{ x: 1, y: 0 }}
+                //                 style={styles.singBtn}
+                //             >
+                //                 <AppText
+                //                     color="#FFFFFF"
+                //                     fontSize={13}
+                //                     fontFamily={Inter.semibold}
+                //                 >
+                //                     {t('Home.Chooseasong')}
+                //                 </AppText>
+                //             </LinearGradient>
+                //         </TouchableOpacity>
+                //     </View>
+                // }
+
                 ListEmptyComponent={
                     <View
                         style={[
-                            styles.emptyContainer,
+                            styles.communityEmptyCard,
                             { width: width - 52 },
                         ]}
                     >
-                        <AppImage
-                            source={Logo.ymusic}
-                            width={40}
-                            height={40}
-                        />
+                        {/* Microphone and content */}
+                        <View style={styles.communityEmptyRow}>
+                            <View style={styles.communityMicContainer}>
+                                <Svg
+                                    width={22}
+                                    height={22}
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                >
+                                    <Rect
+                                        x={9}
+                                        y={2}
+                                        width={6}
+                                        height={12}
+                                        rx={3}
+                                        stroke="#ED8938"
+                                        strokeWidth={1.8}
+                                    />
 
-                        <AppText
-                            color={color.darkthemetext}
-                            fontSize={15}
-                            fontFamily={Inter.semibold}
-                            marginTop={12}
-                            style={{ textAlign: 'center' }}
-                        >
-                            {t('Home.PeopleWhoSangempty')}
-                        </AppText>
+                                    <Path
+                                        d="M5 10V11C5 14.866 8.134 18 12 18C15.866 18 19 14.866 19 11V10"
+                                        stroke="#ED8938"
+                                        strokeWidth={1.8}
+                                        strokeLinecap="round"
+                                    />
 
-                        <AppText
-                            color="#A9A9A9"
-                            fontSize={12}
-                            fontFamily={Inter.regular}
-                            marginTop={8}
-                            style={{ textAlign: 'center' }}
-                        >
-                            {t('Home.PeopleWhoSangEmptyDescription')}
-                        </AppText>
+                                    <Path
+                                        d="M12 18V22M8 22H16"
+                                        stroke="#ED8938"
+                                        strokeWidth={1.8}
+                                        strokeLinecap="round"
+                                    />
+                                </Svg>
+                            </View>
 
+                            <View style={styles.communityTextContainer}>
+                                <AppText
+                                    color={color.darkthemetext}
+                                    fontSize={15}
+                                    fontFamily={Inter.semibold}
+                                    style={{
+                                        // textAlign: isRTL ? 'right' : 'left',
+                                        // writingDirection: isRTL ? 'rtl' : 'ltr',
+                                        lineHeight: 21,
+                                    }}
+                                >
+                                    {t('Home.PeopleWhoSangempty')}
+                                </AppText>
+
+                                <AppText
+                                    color="#B9B6BC"
+                                    fontSize={13}
+                                    fontFamily={Inter.regular}
+                                    marginTop={5}
+                                    style={{
+                                        // textAlign: isRTL ? 'right' : 'left',
+                                        // writingDirection: isRTL ? 'rtl' : 'ltr',
+                                        lineHeight: 19,
+                                    }}
+                                >
+                                    {t('Home.PeopleWhoSangEmptyDescription')}
+                                </AppText>
+                            </View>
+                        </View>
+
+                        {/* Choose a Song button */}
                         <TouchableOpacity
                             activeOpacity={0.85}
+                            accessibilityRole="button"
                             onPress={() => {
                                 navigation.navigate('Library');
                             }}
-                            style={{ marginTop: 16, height: 32, width: 106 }}
+                            style={styles.communityChooseButton}
                         >
-                            <LinearGradient
-                                colors={BRAND_GRADIENT}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 0 }}
-                                style={styles.singBtn}
+                            <AppText
+                                color="#FFFFFF"
+                                fontSize={14}
+                                fontFamily={Inter.semibold}
+                                style={{ textAlign: 'center' }}
                             >
-                                <AppText
-                                    color="#FFFFFF"
-                                    fontSize={13}
-                                    fontFamily={Inter.semibold}
-                                >
-                                    {t('Home.Chooseasong')}
-                                </AppText>
-                            </LinearGradient>
+                                {t('Home.Chooseasong')}
+                            </AppText>
                         </TouchableOpacity>
                     </View>
                 }
@@ -333,6 +427,48 @@ const styles = StyleSheet.create({
 
 
 
+    },
+
+    communityEmptyCard: {
+        backgroundColor: '#252229',
+        borderRadius: 16,
+        paddingHorizontal: 14,
+        paddingVertical: 14,
+        marginTop: 4,
+        marginBottom: 4,
+    },
+
+    communityEmptyRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+    },
+
+    communityMicContainer: {
+        width: 46,
+        height: 46,
+        borderRadius: 23,
+        backgroundColor: '#402C27',
+        justifyContent: 'center',
+        alignItems: 'center',
+        flexShrink: 0,
+    },
+
+    communityTextContainer: {
+        flex: 1,
+        justifyContent: 'center',
+    },
+
+    communityChooseButton: {
+        width: '100%',
+        minHeight: 40,
+        borderRadius: 10,
+        backgroundColor: '#FF8300',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: 14,
+        paddingVertical: 9,
+        paddingHorizontal: 12,
     },
 
 

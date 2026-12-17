@@ -185,9 +185,13 @@
     "Therearenoitemstodisplayrightnow": "لا توجد عناصر لعرضها حاليًا.",
     "Song": "أغنية",
     "NEW": "جديد",
-    "PeopleWhoSangempty": "  خلّي صوتك أول مشاركة في مجتمع كركاب 🎤",
-    "Chooseasong": "اختر أغنية",
-    "PeopleWhoSangEmptyDescription": " اختار أغنية، سجّل بصوتك، واطلب نشر تسجيلك للمجتمع."
+    // "PeopleWhoSangempty": "  خلّي صوتك أول مشاركة في مجتمع كركاب 🎤",
+    // "Chooseasong": "اختر أغنية",
+    // "PeopleWhoSangEmptyDescription": " اختار أغنية، سجّل بصوتك، واطلب نشر تسجيلك للمجتمع."
+        "PeopleWhoSangempty": "خلّي صوتك أول مشاركة!",
+    "Chooseasong": "اختار أغنية",
+    "PeopleWhoSangEmptyDescription": "غنّي، سجّل وشارك صوتك مع مجتمع كركاب."
+
   },
   "Search": {
     "whatwouldtosingtoday?": "ما الأغنية التي ترغب في غنائها اليوم؟",
